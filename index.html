@@ -108,12 +108,56 @@ body.walk .joy{display:block}
   .ctrl{bottom:auto;top:calc(52px + env(safe-area-inset-top,0px));left:8px;transform:none;max-width:calc(100vw - 16px);justify-content:flex-start}
   .joy{bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
+/* persona tour */
+.pin{position:absolute;transform:translate(-50%,calc(-100% - 10px - var(--lift,0px)));pointer-events:auto;display:flex;align-items:center;gap:6px;background:var(--sheet);border:1px solid var(--k);padding:2px 9px 2px 2px;cursor:pointer;font-size:12px;font-weight:500;white-space:nowrap;color:var(--ink)}
+.pin b{width:20px;height:20px;display:grid;place-items:center;background:var(--k);color:#fff;font:600 11px var(--mono)}
+.pin::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:calc(10px + var(--lift,0px));background:var(--k)}
+.pin.hid{border-style:dashed;background:rgba(255,255,255,.82)}
+.pin.hid::before{content:"가려짐";order:3;font:500 10.5px var(--mono);color:var(--ink-2);margin-left:2px}
+.pin:hover{background:var(--k);color:#fff}
+.pin.pair{outline:2px solid var(--k);outline-offset:1px}
+.pin.far{opacity:.75}
+.thud{width:300px;gap:10px}
+#tmini{width:100%;height:auto;display:block;border:1px solid var(--rule);background:#F1F1EE}
+.legend{display:grid;gap:3px;font-size:11.5px;color:var(--ink-2);line-height:1.35}
+.legend span{display:flex;align-items:center;gap:7px}
+.legend i{flex:none;width:16px;height:9px;display:inline-block}
+.tnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px;align-items:center}
+.tnav span{text-align:center;font:500 11px var(--mono);color:var(--ink-2)}
+.who{display:grid;gap:2px}
+.who .eb{color:var(--k)}
+.vseg{display:flex;border:1px solid var(--ink);justify-self:start}
+.vseg button{border:0;background:none;padding:5px 12px;cursor:pointer;font-size:12.5px;font-weight:500}
+.vseg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.meter{display:grid;gap:6px;margin-top:4px}
+.mrow{display:grid;grid-template-columns:30px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12px}
+.mrow small{font:500 11px var(--mono);color:var(--ink-2)}
+.mrow .mb{height:10px;background:#E7E8E5}.mrow .mb i{display:block;height:100%;background:var(--gaze)}
+.mrow.cur small{color:var(--ink);font-weight:600}
+.mrow b{font:600 13px var(--mono);text-align:right;font-variant-numeric:tabular-nums}
+.big2{font:600 30px/1.1 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.big2 small{font:500 13px var(--sans);color:var(--ink-2);letter-spacing:0;margin-left:6px}
+.status{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c,#1E7A5B)}
+.plist2{display:grid;border-top:1px solid var(--rule)}
+.plist2 button{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;background:none;border:0;border-bottom:1px solid var(--rule);padding:8px 0;cursor:pointer;font-size:13.5px}
+.plist2 b{width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--k);color:var(--k);font:600 11px var(--mono)}
+.plist2 i{font-style:normal;font:500 11px var(--mono);color:var(--ink-2)}
+.plist2 button:hover span{text-decoration:underline}
+.go2{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--ink);background:#fff;padding:10px 14px;cursor:pointer;font-weight:600;font-size:14px;text-align:left}
+.go2 small{display:block;font-weight:400;font-size:12px;color:var(--ink-2)}
+.pairgo{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid var(--k);background:#fff;padding:9px 12px;cursor:pointer;text-align:left;font-size:13px}
+.pairgo:hover{background:var(--k);color:#fff}
+body.view .joy{display:none!important}
+@media (max-width:760px){.thud{width:178px;top:calc(52px + env(safe-area-inset-top,0px));bottom:auto}.thud .legend,.thud .keys,.thud>.k{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
+
 <canvas id="gl" aria-label="서울역 일대 3D 모형"></canvas>
 <div class="labels" id="labels"></div>
+<div class="labels" id="pins"></div>
 
 <div class="bar">
   <div class="seg" role="group" aria-label="지금과 설계">
@@ -134,6 +178,14 @@ body.walk .joy{display:block}
   <div class="bar2"><i id="barfill"></i></div>
   <canvas id="mini" width="480" height="340" aria-label="평면도: 내 위치와 시선"></canvas>
   <div class="note">평면도의 붉은 선은 내 눈에서 보이는 사람까지의 시선이에요. 얼굴을 알아볼 수 있는 25m 안만 세요.</div>
+</section>
+
+<section class="hud thud" id="thud" hidden aria-label="평면: 시야와 가려짐">
+  <div class="k">평면 · 반지름 25m</div>
+  <canvas id="tmini" width="600" height="600" aria-label="평면도: 이 사람의 시야와 이 사람을 볼 수 있는 행인"></canvas>
+  <div class="legend" id="tlegend"></div>
+  <div class="tnav"><button class="btn" id="t-prev" aria-label="이전 사람">←</button><span id="t-pos"></span><button class="btn" id="t-next" aria-label="다음 사람">→</button></div>
+  <span class="keys"><b>←</b> <b>→</b> 다음 사람 · <b>드래그</b> 둘러보기 · <b>Esc</b> 광장</span>
 </section>
 
 <nav class="ctrl" id="ctrl" hidden aria-label="걷기 조작">
@@ -709,8 +761,127 @@ function buildShadow(){const a=sunAlt*Math.PI/180;sunDir=[0.55*Math.cos(a),Math.
   if(SC&&SC.shadow)SC.shadow({rect(x0,z0,x1,z1,h){const P=[pj(x0,h,z0),pj(x0,h,z1),pj(x1,h,z1),pj(x1,h,z0)];quad(arr,P[0],P[1],P[2],P[3],[0,1,0],col);},
     post(x,z,r,h){const t=pj(x,h,z);quad(arr,[x-r,y,z],[t[0]-r,y,t[2]],[t[0]+r,y,t[2]],[x+r,y,z],[0,1,0],col);}});
   bShadow=mkbuf(arr,bShadow);bShadow.n=arr.length/9;}
+/* ================= 시점 투어: 사람과 행인 ================= */
+// 좌표는 각 광장 장면 좌표(m). yaw: 0 = 역 쪽(-z), π/2 = +x.  seat: 그 변형에 앉을 자리가 없으면 벤치를 놓는다.
+const PI=Math.PI;
+const TOUR={
+ a:{crowd:{
+   both:[[-2,30,0,-1],[1,24,0,-1],[-1.5,17,0,-1],[2,10,0,-1],[-0.5,4,0,-1],[-3,21,0,1],[3,7,0,1],
+     [-15,12,0.6,-0.8],[-12,15,0.6,-0.8],[15,25,-0.6,-0.8],[9,12,-0.5,-0.85],
+     [-40,33.8,1,0],[-22,33.6,1,0],[22,34,-1,0],[40,33.9,-1,0],[-20,2,1,0],[20,2.5,-1,0],[-6,34.2,1,0]]}},
+ b:{crowd:{
+   both:[[0.5,38,0,-1],[-3,33,0,-1],[3,28,0,1],[-1,20.5,0,-1],[5.5,24.5,0,1],[-5.5,15,0,-1],[5.5,8,0,-1],[-5.5,6,0,1],
+     [0,2.8,0,-1],[0,-6,0,-1],[0,-17,0,1],[-11.5,-12,0,-1],[11.5,-20,0,1],[-6,-24.6,1,0]]}},
+ c:{crowd:{
+   design:[[-30,33.5,1,0],[-14,34,1,0],[10,33,-1,0],[28,34,-1,0],[-3,26,0.25,-1],[3.5,24,-0.2,-1],[1,28.5,0,1],
+     [0,19,0,-1],[0.4,13.5,0,1],[-9.7,22.9,-0.81,-0.59],[-13.75,20,-0.81,-0.59],[9.7,22.9,0.81,-0.59],[13.75,20,-0.81,0.59],
+     [-10,-6,0,1],[12,-10,-1,0],[0,4,0,-1],[25,-2,1,0],[38,-3.5,-1,0]],
+   now:[[-30,33.5,1,0],[-14,34,1,0],[10,33,-1,0],[28,34,-1,0],[-13,27.5,0,-1],[-9,22,0,-1],[-16.5,19,0,1],[-3,24,0,-1],
+     [5,22,-0.3,-1],[18,23,0,-1],[10,14,0,-1],
+     [-10,-6,0,1],[12,-10,-1,0],[0,4,0,-1],[25,-2,1,0],[38,-3.5,-1,0],[-12,12,0,1],[2,10,0,1]]}}
+};
+// pose: sit | stand.  design/now: {x,z,y?,yaw,pitch?,seat?}
+const PERSONAS=[
+ {id:'a3',p:'a',pose:'stand',name:'정류장으로 가는 직장인',short:'정류장으로 가는 직장인',
+  design:{x:-22,z:25,yaw:1.75,pitch:-0.02},now:{x:-22,z:25,yaw:1.75,pitch:-0.02},
+  use:{design:'역에서 나와 광장 가장자리를 따라 정류장으로 걸어가요. 앞쪽 열주 아래에 버스를 기다리는 노인이 앉아 있지만, 비스듬히 보는 눈에는 기둥이 가려요.',
+       now:'같은 길을 걸어요. 광장 끝 벤치에 앉은 노인이 가리는 것 없이 걸음 앞에 그대로 보여요.'}},
+ {id:'a1',p:'a',pose:'sit',name:'버스를 기다리는 노인',short:'버스 기다리는 노인',
+  design:{x:-4.0,z:29.55,yaw:PI,pitch:0.02},now:{x:-4.0,z:29.55,yaw:PI,pitch:0.02,seat:'x'},
+  use:{design:'정류장 앞 열주 아래 벤치에서 30분째 버스를 기다려요. 등 뒤로 기둥이 늘어서 있어, 광장에서 비스듬히 오는 시선은 기둥에 걸려요.',
+       now:'같은 자리는 지금 광장과 보도 사이의 맨 가장자리예요. 등 뒤가 비어 있어 광장 어디에서나 보여요.'}},
+ {id:'a2',p:'a',pose:'sit',name:'열주 아래 카페 손님',short:'카페 손님',
+  design:{x:31.15,z:16.0,yaw:-PI/2-0.15,pitch:0.0},now:{x:31.15,z:16.0,yaw:-PI/2-0.15,pitch:0.0,seat:'z',name:'광장 옆 벤치의 카페 손님'},
+  use:{design:'카페에서 산 커피를 들고 열주 안 벤치에 한 시간째 앉아 있어요. 기둥 사이로 광장이 내다보이고, 비스듬히 오는 시선은 기둥에 걸려요.',
+       now:'지금은 같은 자리가 광장 옆 열린 보도예요. 앉을 자리를 놓으면 사방에서 보여요.'}},
+ {id:'b1',p:'b',pose:'stand',name:'전시를 보고 지나가는 사람',short:'전시 보고 지나가는 사람',
+  design:{x:5,z:19,yaw:-0.45,pitch:-0.04},now:{x:5,z:19,yaw:-0.45,pitch:-0.04},
+  use:{design:'통로 앞쪽의 전시를 보고 안쪽으로 걸어가요. 아트리움 화단에 누가 앉아 있지만, 둥글게 선 아치 기둥에 가려 지나가는 눈에 걸리지 않아요.',
+       now:'같은 길을 걸어요. 통로 가운데 앉은 사람이 앞에 그대로 보여요.'}},
+ {id:'b2',p:'b',pose:'sit',name:'아트리움 화단에 앉아 쉬는 사람',short:'아트리움에서 쉬는 사람',
+  design:{x:0.3,z:13.75,y:0.15,yaw:PI,pitch:0.04},now:{x:0.3,z:13.75,yaw:PI,pitch:0.04,seat:'x',name:'통로 가운데 벤치에 앉은 사람',short:'통로 벤치에 앉은 사람'},
+  use:{design:'2층 데크의 둥근 구멍 아래, 화단 가에 앉아 쉬어요. 통로 입구 정면에서는 보이지만, 비스듬히 지나가는 사람에게는 아치 기둥이 앞을 가려요.',
+       now:'지금 같은 자리는 통로 한가운데예요. 오가는 사람 사이에 혼자 앉아 있는 모습이 그대로 보여요.'}},
+ {id:'b3',p:'b',pose:'sit',name:'회랑 안에서 책 읽는 사람',short:'회랑에서 책 읽는 사람',
+  design:{x:-12.65,z:-4.0,yaw:PI/2,pitch:-0.02},now:{x:-12.65,z:-4.0,yaw:PI/2,pitch:-0.02,seat:'z',name:'벽 쪽 벤치에서 책 읽는 사람',short:'벽 쪽 벤치에서 책 읽는 사람'},
+  use:{design:'회랑이 두른 정원 안쪽 벤치에서 책을 읽어요. 통로에서 들어오는 시선은 회랑 입구 벽과 아치에 걸려 이곳까지 잘 닿지 않아요.',
+       now:'지금은 벽을 따라 놓인 벤치예요. 비어 있는 마당 건너편과 통로 쪽에서 앉은 사람이 그대로 보여요.'}},
+ {id:'c2',p:'c',pose:'stand',name:'벽돌 원에서 만나는 두 사람',short:'벽돌 원에서 만나는 사람',
+  design:{x:3.0,z:26.6,yaw:0.95,pitch:0.1,partner:[3.7,27.3]},now:{x:3.0,z:33.4,yaw:0.2,pitch:0.08,partner:[3.7,34.0],name:'계단 아래에서 만나는 두 사람',short:'계단 아래에서 만나는 사람'},
+  use:{design:'붉은 벽돌 원에서 친구를 만나요. 여기는 드러나도 괜찮은 자리예요. 눈에 띄는 일은 이 원 위에서 일어나고, 오래 머무는 사람은 바깥 단의 포셰로 물러나 있어요.',
+       now:'지금은 만날 자리가 따로 없어 계단 아래 보도에서 기다려요. 오가는 사람과 계단에 앉은 사람이 한 장면에 섞여요.'}},
+ {id:'c3',p:'c',pose:'stand',name:'계단으로 가는 출근자',short:'계단으로 가는 출근자',
+  design:{x:-1,z:25,yaw:-0.32,pitch:0.1},now:{x:-10,z:31.5,yaw:0.1,pitch:0.12},
+  use:{design:'거리에서 벽돌 원을 지나 가운데 계단으로 가요. 왼쪽 위 단의 포셰에 노인이 앉아 있지만, 아래에서 올려다보는 눈에는 단의 가장자리에 가려 보이지 않아요.',
+       now:'거리에서 곧은 큰 계단으로 가요. 계단에 앉은 사람들이 바로 앞에 층층이 보여요.'}},
+ {id:'c1',p:'c',pose:'sit',name:'포셰에 앉은 노인',short:'포셰에 앉은 노인',
+  design:{x:-8.79,z:17.33,y:2.7,yaw:2.536,pitch:-0.25},now:{x:-8.79,z:17.33,y:4.55,yaw:2.536,pitch:-0.12,name:'계단에 앉은 노인',short:'계단에 앉은 노인'},
+  use:{design:'첫째 단 위, 핀을 뺀 포셰에 앉아 광장을 내려다봐요. 광장은 훤히 보이지만, 아래를 지나는 사람의 눈에는 잘 걸리지 않아요. 뒤도 광장과 같은 콘크리트라 배경에서 도드라지지 않아요.',
+       now:'지금 같은 자리는 큰 계단의 한가운데예요. 계단에 앉으면 오르내리는 사람과 거리의 정면에 놓여요.'}},
+ {id:'c4',p:'c',pose:'sit',name:'스타벅스 앞에서 책 읽는 사람',short:'스타벅스 앞 독서',
+  design:{x:39,z:-9.1,y:5.4,yaw:-2.0,pitch:-0.1,seat:'s'},now:{x:39,z:-9.1,y:5.4,yaw:-2.0,pitch:-0.1,seat:'z'},
+  use:{design:'스타벅스 앞 테이블에서 책을 읽어요. 이 자리는 숨지 않아요. 대신 테이블과 파라솔이 모두 같은 모양이라 무엇을 샀는지, 얼마나 앉아 있었는지가 드러나지 않아요.',
+       now:'지금은 역 앞마당에 머물 자리가 따로 없어요. 같은 자리에 벤치를 놓으면 역으로 가는 흐름 바로 옆에 홀로 앉게 돼요.'}}
+];
+const PAIRS={a3:'a1',a1:'a3',b1:'b2',b2:'b1',c3:'c1',c1:'c3'};
+/* ================= 시점 투어: 계산 ================= */
+const TOUR_FACE=25,TOUR_FOV=Math.PI*2/3;
+function tSegHits(p,q,b){let t0=0,t1=1;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]];const mn=[b.x0,b.y0,b.z0],mx=[b.x1,b.y1,b.z1];
+  for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(p[i]<mn[i]||p[i]>mx[i])return false;}else{let a=(mn[i]-p[i])/d[i],c=(mx[i]-p[i])/d[i];if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false;}}
+  return t1>0.001&&t0<0.985;}
+const yawOf=(fx,fz)=>Math.atan2(fx,-fz);
+/* place personas, partners and crowd into a freshly built scene (mutates the scene stores) */
+function tourSetup(SC,plaza,variant,addBox){
+  const gA=(x,z)=>SC.groundAt?SC.groundAt(x,z):0;
+  const T=TOUR[plaza],cr=T.crowd[variant]||T.crowd.both;
+  SC.crowd=cr.map(([x,z,dx,dz])=>{const L=Math.hypot(dx,dz),y=gA(x,z);return {x,z,y,dx:dx/L,dz:dz/L,eye:[x,y+1.6,z]};});
+  SC.personas=[];
+  for(const P of PERSONAS){if(P.p!==plaza)continue;const s=P[variant];
+    let y=s.y!=null?s.y:gA(s.x,s.z);
+    // seated personas sit on a seat; remove anyone already sitting within 0.6 m
+    for(let i=SC.people.length-1;i>=0;i--){const q=SC.people[i];if(Math.hypot(q.x-s.x,q.z-s.z)<0.6&&Math.abs(q.y-y)<0.6)SC.people.splice(i,1);}
+    if(P.pose==='sit'&&s.seat&&addBox){const L=1.7,W=0.28;if(s.seat==='s')addBox(s.x-0.22,y,s.z-0.22,s.x+0.22,y+0.45,s.z+0.22);else if(s.seat==='x')addBox(s.x-L/2,y,s.z-W,s.x+L/2,y+0.45,s.z+W);else addBox(s.x-W,y,s.z-L/2,s.x+W,y+0.45,s.z+L/2);}
+    const face=[Math.sin(s.yaw),-Math.cos(s.yaw)];
+    const sit=P.pose==='sit';
+    SC.personas.push({P,x:s.x,y,z:s.z,yaw:s.yaw,pitch:s.pitch||0,sit,face,head:[s.x,y+(sit?1.17:1.61),s.z],eye:[s.x,y+(sit?1.2:1.6),s.z]});
+    if(s.partner){const [px,pz]=s.partner;SC.extraWalkers=(SC.extraWalkers||[]);SC.extraWalkers.push([px,gA(px,pz),pz]);}
+  }
+}
+/* who in the crowd can see this head (within 25 m, inside their 120° view, line not blocked) */
+function tourSeenBy(SC,head,skipNear){const out=[];
+  for(const c of SC.crowd){const dx=head[0]-c.x,dz=head[2]-c.z,d=Math.hypot(dx,dz);if(d<0.9||d>TOUR_FACE)continue;
+    if(skipNear&&Math.hypot(c.x-skipNear[0],c.z-skipNear[2])<0.9)continue;
+    if((dx*c.dx+dz*c.dz)/d<Math.cos(TOUR_FOV/2))continue;
+    if(SC.occl.some(b=>tSegHits(c.eye,head,b)))continue;out.push(c);}
+  return out;}
+/* which seated people this eye sees, inside its 120° view */
+function tourSees(SC,eye,yaw,list){const fx=Math.sin(yaw),fz=-Math.cos(yaw),out=[];
+  for(const p of list){const dx=p.x-eye[0],dz=p.z-eye[2],d=Math.hypot(dx,dz);if(d<0.9||d>TOUR_FACE)continue;if((dx*fx+dz*fz)/d<Math.cos(TOUR_FOV/2))continue;
+    const h=p.head||[p.x,p.y+1.17,p.z];if(SC.occl.some(b=>tSegHits(eye,h,b)))continue;out.push(p);}
+  return out;}
+/* free distance along a level ray at eye height, for the plan view */
+function tourRays(SC,eye,n=360){const ys=[eye[1]-0.25,eye[1]];const bs=SC.occl.filter(b=>ys.some(y=>b.y0<=y&&b.y1>=y)&&b.y1-b.y0>0.05);const out=[];
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2,dx=Math.sin(a),dz=-Math.cos(a);let t=TOUR_FACE;
+    for(const b of bs){let t0=0,t1=t;
+      if(Math.abs(dx)<1e-9){if(eye[0]<b.x0||eye[0]>b.x1)continue;}else{let p=(b.x0-eye[0])/dx,q=(b.x1-eye[0])/dx;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q);if(t0>t1)continue;}
+      if(Math.abs(dz)<1e-9){if(eye[2]<b.z0||eye[2]>b.z1)continue;}else{let p=(b.z0-eye[2])/dz,q=(b.z1-eye[2])/dz;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q);if(t0>t1)continue;}
+      if(t0>0.05&&t0<t)t=t0;}
+    out.push(t);}
+  return out;}
+/* every standing spot (1 m grid, within 25 m) from which this head can be seen */
+function tourField(SC,head,step=1){const B=SC.bounds,pts=[];let vis=0;
+  const bs=SC.occl.filter(b=>Math.hypot(Math.max(b.x0-head[0],0,head[0]-b.x1),Math.max(b.z0-head[2],0,head[2]-b.z1))<TOUR_FACE+1);
+  const sol=SC.solids.filter(b=>b.y1-b.y0>0.6);
+  for(let x=Math.ceil((head[0]-TOUR_FACE)/step)*step;x<=head[0]+TOUR_FACE;x+=step)for(let z=Math.ceil((head[2]-TOUR_FACE)/step)*step;z<=head[2]+TOUR_FACE;z+=step){
+    const d=Math.hypot(x-head[0],z-head[2]);if(d>TOUR_FACE||d<1.2)continue;if(x<B.x0||x>B.x1||z<B.z0||z>B.z1)continue;
+    const y=SC.groundAt?SC.groundAt(x,z):0;if(sol.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1>y+0.5&&b.y0<y+1.6))continue;
+    const e=[x,y+1.6,z],v=!bs.some(b=>tSegHits(e,head,b));pts.push([x,z,v]);if(v)vis++;}
+  return {pts,vis,n:pts.length};}
+
 const builders={a:()=>sceneA(),b:()=>sceneB(),c:()=>sceneC()};
 function loadScene(){resetStore();SC=builders[CUR]();SC.S=S;SC.solids=solids;SC.occl=occl;SC.people=people;SC.walkers=walkers;SC.piers=piers;SC.mini=mini2d;
+  tourSetup(SC,CUR,VAR,addSeat);for(const q of SC.personas)if(q.sit)SC.people.push({x:q.x,y:q.y,z:q.z,face:q.face,persona:q});
+  SC.walkers=SC.crowd.map(c=>[c.x,c.y,c.z]);SC.partners=SC.extraWalkers||[];
   for(const p of people)p.head=[p.x,p.y+1.17,p.z];bStatic=mkbuf(S,bStatic);buildShadow();lastN=-1;shadowDirty=true;}
 
 /* ================= panel ================= */
@@ -724,10 +895,12 @@ function renderPanel(){
       <div class="plist">${['a','b','c'].map(k=>`<button class="pbtn" data-p="${k}" style="--k:${K[k]}"><b>${D[k].L}</b><span>${D[k].name}<small>${D[k].role}</small></span><i>${VAR==='design'?'설계':'지금'}</i></button>`).join('')}</div>
       <div class="sec"><h3>역사와의 거리</h3><p>같은 열주가 옛 서울역에서 멀어질수록 가벼워져요.</p></div>
       <div class="dist">${['a','b','c'].map(k=>`<div style="--k:${K[k]}"><b>${D[k].L}</b>${D[k].dist.split(' · ')[1]}<small>${D[k].dist.split(' · ')[0]}</small></div>`).join('')}</div>
+      <button class="go2" id="tourgo" style="--k:var(--ink)"><span>사람의 눈으로 보기<small>열 사람의 자리에서, 지금과 설계 후를 같은 자리로 비교해요</small></span><span aria-hidden="true">→</span></button>
       <label class="check"><input type="checkbox" id="links" ${showLinks?'checked':''}> 광장 사이 연결 보기</label>
       <p class="note"><a href="gaze/">두 시간, 몇 번 눈에 띄었나 →</a><br><a href="compare/">서울역, 지금과 설계 →</a></p>
       <p class="note">서울역 모형은 팀의 SketchUp 모델이고, 세 광장의 설계 형태는 그 위에 얹었어요. 검은 점선은 광장 사이를 잇는 길(어림)이에요. 드래그로 돌리고 휠로 확대해요.</p>`;
-    panel.querySelector('#links').onchange=e=>{showLinks=e.target.checked;};
+    panel.querySelector('#links').onchange=e=>{showLinks=e.target.checked;};panel.querySelector('#tourgo').onclick=()=>toPersona(ORDER[0]);
+  }else if(MODE==='view'){panel.style.setProperty('--k',K[CUR]);panel.innerHTML=viewPanelHTML();wireViewPanel();
   }else{
     const d=D[CUR];panel.style.setProperty('--k',K[CUR]);
     const walk=MODE==='walk';
@@ -738,10 +911,11 @@ function renderPanel(){
       <div class="sec ${VAR==='now'?'cur':''}"><h3>지금</h3><p>${d.now}</p></div>
       <div class="sec ${VAR==='design'?'cur':''}"><h3>설계 후</h3><p>${d.design}</p></div>
       <div class="sec"><h3>어떻게 드러나지 않나</h3><p>${d.concept}</p></div>
-      ${walk?`<p class="note">${SC.note||''}</p>`:`<button class="go" id="gowalk"><span>직접 걸어 보기<small>${VAR==='design'?'설계 후':'지금'} 광장을 걷고, 앉아 보며 드러나는 사람을 세어요</small></span><span aria-hidden="true">→</span></button>
+      ${walk?'':personaListHTML(CUR)}
+      ${walk?`<p class="note">${SC.note||''}</p>`:`<button class="go2" id="gowalk"><span>직접 걸어 보기<small>${VAR==='design'?'설계 후':'지금'} 광장을 걷고, 앉아 보며 드러나는 사람을 세어요</small></span><span aria-hidden="true">→</span></button>
       <p class="note">위의 "지금 · 설계"로 모형을 바꿔 보세요. 드래그로 돌리고 휠로 확대해요.</p>`}`;
     panel.querySelector('#back').onclick=()=>walk?toPlaza():toOverview();
-    const g=panel.querySelector('#gowalk');if(g)g.onclick=toWalk;
+    const g=panel.querySelector('#gowalk');if(g)g.onclick=toWalk;wirePersonaList();
   }
   panel.querySelectorAll('.pbtn').forEach(b=>b.onclick=()=>toPlaza(b.dataset.p));
 }
@@ -756,8 +930,9 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tween(obj,to,ms,done){const from={};for(const k in to)from[k]=obj[k];const t0=performance.now();if(reduce)ms=1;
   anim=now=>{const k=Math.min(1,(now-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;for(const q in to)obj[q]=from[q]+(to[q]-from[q])*e;if(k>=1){anim=null;done&&done();}};}
 function withFade(fn){fade.classList.add('on');setTimeout(()=>{fn();requestAnimationFrame(()=>fade.classList.remove('on'));},reduce?0:260);}
-function setMode(m){MODE=m;document.body.classList.toggle('walk',m==='walk');hud.hidden=m!=='walk';ctrl.hidden=m!=='walk';renderPanel();renderLabels();
-  if(location.hash!=='#'+(m==='over'?'all':CUR+(m==='walk'?'-walk':''))){try{history.replaceState(null,'','#'+(m==='over'?'all':CUR+(m==='walk'?'-walk':'')));}catch(e){}}}
+function setMode(m){MODE=m;document.body.classList.toggle('walk',m==='walk');document.body.classList.toggle('view',m==='view');hud.hidden=m!=='walk';ctrl.hidden=m!=='walk';thud.hidden=m!=='view';
+  if(m!=='view')TID=null;renderPanel();renderLabels();renderPins();
+  const hs='#'+(m==='over'?'all':m==='view'?'v-'+TID:CUR+(m==='walk'?'-walk':''));if(location.hash!==hs){try{history.replaceState(null,'','#'+hs.slice(1));}catch(e){}}}
 function toPlaza(k){
   if(k)CUR=k;
   if(MODE==='over'){const Z=ZONES[CUR],[x,z]=Z.lab;tween(ov,{cx:x,cz:z,half:24},700,()=>withFade(()=>{loadScene();fitPlaza();setMode('plaza');tween(ov,{cx:350,cz:-214,half:104},1);}));}
@@ -768,8 +943,11 @@ function toOverview(){withFade(()=>{setMode('over');});}
 function toWalk(){withFade(()=>{setMode('walk');buildPresets();applyPreset(SC.start);});}
 function setVar(v){if(v===VAR)return;VAR=v;document.getElementById('v-now').setAttribute('aria-pressed',v==='now');document.getElementById('v-design').setAttribute('aria-pressed',v==='design');
   bPlz=mkbuf(ovPlazas(VAR),bPlz);grow=v==='design'?0:1;growT0=performance.now();shadowDirty=true;
+  if(MODE==='view'){const keep={x:cam.x,z:cam.z,yaw:cam.yaw,pitch:cam.pitch};loadScene();const q=curP();
+    if(q){const same=Math.hypot(q.x-keep.x,q.z-keep.z)<0.3;Object.assign(cam,{x:q.x,z:q.z,yaw:same?keep.yaw:q.yaw,pitch:same?keep.pitch:q.pitch});walkG=q.y;cam.eyeH=q.sit?1.2:1.6;}
+    computeTour();renderPanel();renderPins();drawTourMini();return;}
   if(MODE!=='over'){const keep={x:cam.x,z:cam.z,yaw:cam.yaw,pitch:cam.pitch};loadScene();if(MODE==='walk'){buildPresets();Object.assign(cam,keep);walkG=groundAt(cam.x,cam.z);}}
-  renderPanel();}
+  renderPanel();renderPins();}
 function setStyle(st){if(st===STYLE)return;STYLE=st;document.getElementById('s-real').setAttribute('aria-pressed',st==='real');document.getElementById('s-mono').setAttribute('aria-pressed',st==='mono');buildOverview();shadowDirty=true;}
 document.getElementById('s-real').onclick=()=>setStyle('real');document.getElementById('s-mono').onclick=()=>setStyle('mono');
 document.getElementById('v-now').onclick=()=>setVar('now');document.getElementById('v-design').onclick=()=>setVar('design');
@@ -812,7 +990,9 @@ function drawMini(){const B=SC.bounds,w=mini.width,h=mini.height;const sc=Math.m
 
 /* ================= input ================= */
 const keys={};
-addEventListener('keydown',e=>{if(e.target.closest('input'))return;keys[e.code]=true;if(MODE==='walk'&&e.code==='KeyC')setSit(cam.eyeH>1.4);
+addEventListener('keydown',e=>{if(e.target.closest('input'))return;
+  if(MODE==='view'){if(e.code==='ArrowRight'||e.code==='PageDown'){e.preventDefault();stepPersona(1);return;}if(e.code==='ArrowLeft'||e.code==='PageUp'){e.preventDefault();stepPersona(-1);return;}if(e.code==='Escape'){toPlaza();return;}}
+  keys[e.code]=true;if(MODE==='walk'&&e.code==='KeyC')setSit(cam.eyeH>1.4);
   if(MODE==='walk'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 let drag=null;
@@ -830,7 +1010,9 @@ cv.addEventListener('pointermove',e=>{
   if(MODE==='over'){ov.az-=dx*0.005;ov.el=Math.max(0.3,Math.min(1.35,ov.el+dy*0.004));}
   else if(MODE==='plaza'){pz.az-=dx*0.006;pz.el=Math.max(0.25,Math.min(1.4,pz.el+dy*0.004));}
   else{cam.yaw+=dx*0.0045;cam.pitch=Math.max(-1.2,Math.min(1.2,cam.pitch-dy*0.0045));}});
-cv.addEventListener('pointerup',e=>{if(drag&&drag.moved<6&&MODE==='over'){const k=zoneAt(e);if(k)toPlaza(k);}drag=null;});
+cv.addEventListener('pointerup',e=>{if(drag&&drag.moved<6&&MODE==='over'){const k=zoneAt(e);if(k)toPlaza(k);}
+  else if(drag&&drag.moved<6&&(MODE==='plaza'||MODE==='view')){const t=pickPersona(e);if(t)toPersona(t);}
+  if(drag&&MODE==='view')drawTourMini();drag=null;});
 cv.addEventListener('pointercancel',()=>drag=null);
 cv.addEventListener('wheel',e=>{if(MODE==='over'){ov.half=Math.max(20,Math.min(220,ov.half*(1+e.deltaY*0.001)));e.preventDefault();}
   else if(MODE==='plaza'){pz.half=Math.max(8,Math.min(80,pz.half*(1+e.deltaY*0.001)));e.preventDefault();}},{passive:false});
@@ -843,7 +1025,7 @@ function jmove(e){const r=joy.getBoundingClientRect();let dx=(e.clientX-r.left-r
 const visEl=document.getElementById('vis'),verdictEl=document.getElementById('verdict'),barfill=document.getElementById('barfill');
 let last=performance.now(),acc=1,lastN=-1;
 function resize(){const dpr=Math.min(2,devicePixelRatio||1);const w=Math.round(cv.clientWidth*dpr),h=Math.round(cv.clientHeight*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}gl.viewport(0,0,cv.width,cv.height);}
-function panelShift(){if(innerWidth<=760||MODE==='walk')return 0;const r=panel.getBoundingClientRect();return (r.right+12)/cv.clientWidth;}
+function panelShift(){if(innerWidth<=760||MODE==='walk')return 0;if(MODE==='view'){const r=panel.getBoundingClientRect(),t=thud.getBoundingClientRect();return ((r.right+12)-(innerWidth-t.left+12))/cv.clientWidth;}const r=panel.getBoundingClientRect();return (r.right+12)/cv.clientWidth;}
 function drawBuf(b,sat,g,two=0){if(!b||!b.n)return;gl.uniform1f(U.two,two);gl.uniform1f(U.sat,sat);gl.uniform1f(U.grow,g);bind(b);gl.drawArrays(gl.TRIANGLES,0,b.n);}
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;if(anim)anim(now);
@@ -854,12 +1036,12 @@ function frame(now){
     const c=[o.cx,MODE==='over'?0:o.y,o.cz];eye=[c[0]+dir[0]*400,c[1]+dir[1]*400,c[2]+dir[2]*400];
     const P_=ortho(o.half,asp,1,900);P_[12]=panelShift();vp=mul(P_,lookAt(eye,c,[0,1,0]));gl.uniform2f(U.fogR,1e5,2e5);}
   else{
-    let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;if(keys.ArrowLeft)cam.yaw-=1.6*dt;if(keys.ArrowRight)cam.yaw+=1.6*dt;f+=jv[1];s+=jv[0];
+    let f=0,s=0;if(MODE==='walk'){if(keys.KeyW||keys.ArrowUp)f+=1;if(keys.KeyS||keys.ArrowDown)f-=1;if(keys.KeyD)s+=1;if(keys.KeyA)s-=1;if(keys.ArrowLeft)cam.yaw-=1.6*dt;if(keys.ArrowRight)cam.yaw+=1.6*dt;f+=jv[1];s+=jv[0];
     if(f||s){const sp=(keys.ShiftLeft||keys.ShiftRight?7:3.4)*(cam.eyeH<1.4?0.6:1)*dt;const nx=cam.x+(Math.sin(cam.yaw)*f+Math.cos(cam.yaw)*s)*sp,nz=cam.z+(-Math.cos(cam.yaw)*f+Math.sin(cam.yaw)*s)*sp;
       [cam.x,cam.z]=collide(nx,nz);presetBox.querySelectorAll('.btn').forEach(b=>b.setAttribute('aria-pressed','false'));}
-    const gt=groundAt(cam.x,cam.z);walkG+=(gt-walkG)*Math.min(1,dt*12);if(Math.abs(gt-walkG)>2)walkG=gt;
-    eye=eyePos();const d=dirOf();vp=mul(persp(1.15,asp,0.1,600),lookAt(eye,[eye[0]+d[0],eye[1]+d[1],eye[2]+d[2]],[0,1,0]));gl.uniform2f(U.fogR,70,230);
-    acc+=dt;if(acc>0.08){acc=0;const n=computeSight();if(n!==lastN){lastN=n;const tot=SC.people.length;visEl.innerHTML=`${n} <small>/ ${tot}</small>`;barfill.style.width=(tot?n/tot*100:0)+'%';
+    const gt=groundAt(cam.x,cam.z);walkG+=(gt-walkG)*Math.min(1,dt*12);if(Math.abs(gt-walkG)>2)walkG=gt;}
+    eye=eyePos();const d=dirOf();const PP=persp(1.15,asp,0.1,600);if(MODE==='view')PP[8]=-panelShift();vp=mul(PP,lookAt(eye,[eye[0]+d[0],eye[1]+d[1],eye[2]+d[2]],[0,1,0]));gl.uniform2f(U.fogR,70,230);
+    if(MODE==='walk'){acc+=dt;}if(MODE==='walk'&&acc>0.08){acc=0;const n=computeSight();if(n!==lastN){lastN=n;const tot=SC.people.length;visEl.innerHTML=`${n} <small>/ ${tot}</small>`;barfill.style.width=(tot?n/tot*100:0)+'%';
       verdictEl.textContent=n===0?'모두 가려짐':n<=3?'거의 드러나지 않음':n<=8?'일부 드러남':'많이 드러남';verdictEl.style.color=n<=3?'#1E7A5B':n<=8?'#B07A0C':'#E0502A';}drawMini();}
   }
   const useS=STYLE==='real';
@@ -879,19 +1061,142 @@ function frame(now){
     drawBuf(bStatic,1,1);
     if(STYLE!=='real'&&bShadow&&bShadow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.alpha,0.22);gl.uniform1f(U.unlit,1);drawBuf(bShadow,1,1);gl.disable(gl.BLEND);gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);}
     gl.uniform1f(U.sat,1);bind(bPerson);
-    for(const p of SC.people){const a=Math.atan2(-p.face[0],p.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
-      const col=MODE==='walk'&&p.vis?[0.88,0.31,0.16]:C.person;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bPerson.n);}
-    bind(bWalker);gl.uniform2f(U.rot,1,0);
-    for(const [x,y,z] of SC.walkers){gl.uniform3f(U.off,x,y,z);gl.uniform4f(U.tint,C.walker[0],C.walker[1],C.walker[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+    const RED=[0.88,0.31,0.16],TQ=MODE==='view'&&TV?TV.q:null,PC=PCOL[CUR],SHOWP=MODE!=='walk';
+    for(const p of SC.people){if(p.persona&&p.persona===TQ)continue;const a=Math.atan2(-p.face[0],p.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
+      const col=p.persona&&SHOWP?PC:(MODE==='walk'&&p.vis)||(TQ&&!TQ.sit&&TV.sees.has(p))?RED:C.person;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bPerson.n);}
+    bind(bWalker);
+    SC.walkers.forEach(([x,y,z],i)=>{const cr=SC.crowd[i];const a=cr?Math.atan2(-cr.dx,cr.dz):0;gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,x,y,z);const col=TQ&&TQ.sit&&cr&&TV.seen.has(cr)?RED:C.walker;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);});
+    for(const q of SC.personas){if(q.sit||q===TQ)continue;const a=Math.atan2(-q.face[0],q.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,q.x,q.y,q.z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+    for(const [x,y,z] of SC.partners||[]){gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,x,y,z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+    gl.uniform2f(U.rot,1,0);placePins(vp);
     gl.uniform3f(U.off,0,0,0);gl.uniform4f(U.tint,0,0,0,0);
   }
   requestAnimationFrame(frame);
 }
+/* ================= 시점 투어: 화면 ================= */
+const ORDER=PERSONAS.map(p=>p.id),PBY={};for(const p of PERSONAS)PBY[p.id]=p;
+const PCOL={a:hex('#2F55D4'),b:hex('#C4452F'),c:hex('#1E8A63')};
+const pn=(P,k='name')=>(P[VAR]&&P[VAR][k])||(k==='short'&&P[VAR]&&P[VAR].name)||P[k];
+const numIn=id=>PERSONAS.filter(p=>p.p===PBY[id].p).findIndex(p=>p.id===id)+1;
+let TID=null,TV=null;const TSTAT={};
+const thud=document.getElementById('thud'),tmini=document.getElementById('tmini'),tx2=tmini.getContext('2d'),tlegend=document.getElementById('tlegend'),tpos=document.getElementById('t-pos');
+function addSeat(x0,y0,z0,x1,y1,z1){box(S,x0,y0,z0,x1,y1,z1,C.stoneBench,{occ:false});}
+/* build a scene for one variant without touching the one on screen (for the 지금/설계 numbers) */
+function snapshot(k,v){const keep={S,solids,occl,people,walkers,piers,mini2d},kv=VAR;
+  resetStore();VAR=v;let sc;try{sc=builders[k]();sc.S=S;sc.solids=solids;sc.occl=occl;sc.people=people;tourSetup(sc,k,v,addSeat);}finally{VAR=kv;({S,solids,occl,people,walkers,piers,mini2d}=keep);}
+  for(const p of sc.people)p.head=p.head||[p.x,p.y+1.17,p.z];return sc;}
+function statOf(sc,id){const q=sc.personas.find(o=>o.P.id===id);const f=tourField(sc,q.head);return {pct:f.n?Math.round(f.vis/f.n*100):0,seen:tourSeenBy(sc,q.head,q.eye).length,crowd:sc.crowd.length};}
+function stats(id){if(TSTAT[id])return TSTAT[id];const k=PBY[id].p,o={};
+  for(const v of ['design','now']){const sc=(v===VAR&&CUR===k&&SC&&SC.personas)?SC:snapshot(k,v);o[v]=statOf(sc,id);}
+  return TSTAT[id]=o;}
+function curP(){return SC&&SC.personas?SC.personas.find(o=>o.P.id===TID):null;}
+function computeTour(){const q=curP();if(!q){TV=null;return;}
+  const seen=tourSeenBy(SC,q.head,q.eye);
+  const others=SC.people.filter(p=>p.persona!==q);
+  const sees=tourSees(SC,q.eye,q.yaw,others);
+  const field=tourField(SC,q.head);
+  const pr=PAIRS[TID]?SC.personas.find(o=>o.P.id===PAIRS[TID]):null;let pair=null;
+  if(pr){const dx=pr.x-q.x,dz=pr.z-q.z,d=Math.hypot(dx,dz),fx=Math.sin(q.yaw),fz=-Math.cos(q.yaw);
+    pair={q:pr,d,inView:d<=TOUR_FACE&&(dx*fx+dz*fz)/d>=Math.cos(TOUR_FOV/2),blocked:SC.occl.some(b=>tSegHits(q.eye,pr.head,b)),back:SC.occl.some(b=>tSegHits(pr.eye,q.head,b))};}
+  const hid=new Set(SC.personas.filter(o=>o!==q&&SC.occl.some(b=>tSegHits(q.eye,o.head,b))).map(o=>o.P.id));
+  TV={q,hid,seen:new Set(seen),sees:new Set(sees),rays:tourRays(SC,q.eye),field,pair,st:stats(TID)};}
+function enterView(id){TID=id;const q=curP();if(!q)return;
+  Object.assign(cam,{x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch});walkG=q.y;cam.eyeH=q.sit?1.2:1.6;
+  computeTour();setMode('view');drawTourMini();}
+function toPersona(id){const P=PBY[id];if(!P)return;
+  if(MODE==='view'&&CUR===P.p){withFade(()=>enterView(id));return;}
+  withFade(()=>{CUR=P.p;loadScene();fitPlaza();enterView(id);});}
+function stepPersona(d){const i=ORDER.indexOf(TID);toPersona(ORDER[(i+d+ORDER.length)%ORDER.length]);}
+document.getElementById('t-prev').onclick=()=>stepPersona(-1);document.getElementById('t-next').onclick=()=>stepPersona(1);
+
+/* panel for one person */
+function viewPanelHTML(){const q=TV&&TV.q;if(!q)return '';const P=q.P,d=D[CUR],st=TV.st,cur=VAR,alt=VAR==='design'?'now':'design';
+  const vn={design:'설계 후',now:'지금'};
+  const seat=q.sit?'앉은 눈높이 1.2m':'선 눈높이 1.6m';
+  let see=`<p>${seat}에서 바라본 장면이에요. 드래그하면 고개를 돌릴 수 있어요.</p>`;
+  if(!q.sit){const k=TV.sees.size;see+=`<p>앞쪽 120° 안에서 앉아 있는 사람 <b>${k}명</b>이 눈에 들어와요. 화면과 평면에 붉게 표시했어요.</p>`;}
+  if(TV.pair&&!q.sit){const pp=TV.pair;const hid=pp.blocked||!pp.inView;
+    see+=`<p class="status" style="--c:${hid?'#1E7A5B':'#E0502A'}">${pn(pp.q.P,'short')}: ${pp.blocked?'가려져 보이지 않아요':pp.inView?'보여요':'시야 밖이에요'}</p>`;}
+  let hide;
+  if(q.sit){hide=`<div class="big2">${st[cur].pct}%<small>광장에서 이 사람이 보이는 자리</small></div>
+      <div class="meter">${['design','now'].map(v=>`<div class="mrow ${v===cur?'cur':''}"><small>${v==='design'?'설계':'지금'}</small><span class="mb"><i style="width:${st[v].pct}%"></i></span><b>${st[v].pct}%</b></div>`).join('')}</div>
+      <p>25m 안에서 선 사람의 눈(1.6m)으로 이 사람 머리가 보이는 자리의 비율이에요. 평면의 붉은 점이 그 자리예요. 지나가는 행인 ${st[cur].crowd}명 중에서는 <b>${st[cur].seen}명</b>의 눈에 들어와요(붉은 선).</p>`;}
+  else hide=`<p>평면의 밝은 면이 이 사람 눈높이에서 트인 범위, 회색이 기둥·벽·핀에 막힌 방향이에요.${TV.pair?` ${pn(TV.pair.q.P,'short')}까지의 시선은 평면에 ${TV.pair.blocked?'회색 점선(막힘)':'붉은 선(보임)'}으로 그렸어요.`:''}</p>`;
+  const pr=PAIRS[P.id]?PBY[PAIRS[P.id]]:null;
+  return `<button class="back" id="back">← 광장 보기</button>
+    <div class="who"><div class="eb">${d.L} · ${d.name} · ${numIn(P.id)} / ${PERSONAS.filter(p=>p.p===CUR).length}</div><h2>${pn(P)}</h2></div>
+    <div class="vseg" role="group" aria-label="같은 자리, 지금과 설계"><button data-v="now" aria-pressed="${cur==='now'}">지금</button><button data-v="design" aria-pressed="${cur==='design'}">설계 후</button></div>
+    <div class="sec"><h3>어떻게 쓰는지 · ${vn[cur]}</h3><p>${P.use[cur]}</p></div>
+    <div class="sec"><h3>보이는 것</h3>${see}</div>
+    <div class="sec"><h3>${q.sit?'얼마나 드러나나':'가려지는 것'}</h3>${hide}</div>
+    ${pr?`<button class="pairgo" id="pairgo"><span>${q.sit?'이 사람을 지나치는 눈으로':'이 사람이 지나친 자리로'} · ${pn(pr,'short')}</span><span aria-hidden="true">→</span></button>`:''}
+    <p class="note">계산은 시선이 기둥·벽·핀·단에 막히는지만 따져요. 그늘, 재료, 명암의 효과는 들어 있지 않아요. 사람과 행인의 자리는 발표용으로 놓은 가정이에요.</p>`;}
+function wireViewPanel(){panel.querySelector('#back').onclick=()=>toPlaza();
+  panel.querySelectorAll('.vseg button').forEach(b=>b.onclick=()=>setVar(b.dataset.v));
+  const g=panel.querySelector('#pairgo');if(g)g.onclick=()=>toPersona(PAIRS[TID]);}
+function personaListHTML(k){return `<div class="sec"><h3>누구의 눈으로 볼까</h3><p>사람을 누르면 그 사람의 자리와 눈높이로 옮겨 가요. 모형 위의 이름표를 눌러도 돼요.</p></div>
+  <div class="plist2">${PERSONAS.filter(p=>p.p===k).map((p,i)=>`<button data-t="${p.id}" style="--k:${K[k]}"><b>${i+1}</b><span>${pn(p)}</span><i>${p.pose==='sit'?'앉음':'걷는 중'}</i></button>`).join('')}</div>`;}
+function wirePersonaList(){panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toPersona(b.dataset.t));}
+
+/* name tags above people */
+const pins=document.getElementById('pins');
+function renderPins(){if(MODE!=='plaza'&&MODE!=='view'||!SC||!SC.personas){pins.innerHTML='';return;}
+  pins.innerHTML=SC.personas.filter(q=>!(MODE==='view'&&q.P.id===TID)).map(q=>`<button class="pin ${TV&&TV.pair&&MODE==='view'&&TV.pair.q===q?'pair':''}" data-t="${q.P.id}" style="--k:${K[q.P.p]}"><b>${numIn(q.P.id)}</b>${pn(q.P,'short')}</button>`).join('');
+  pins.querySelectorAll('.pin').forEach(b=>b.onclick=()=>toPersona(b.dataset.t));}
+function projW(m,p){const x=m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12],y=m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13],w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];return [x/w,y/w,w];}
+function placePins(vp){if(!pins.firstChild)return;const r=cv.getBoundingClientRect(),placed=[];
+  const items=[...pins.querySelectorAll('.pin')].map(b=>{const q=SC.personas.find(o=>o.P.id===b.dataset.t);return {b,q,d:q?Math.hypot(q.x-cam.x,q.z-cam.z):0};}).sort((a,b)=>a.d-b.d);
+  for(const {b,q} of items){if(!q){b.hidden=true;continue;}
+    const [x,y,w]=projW(vp,[q.x,q.y+(q.sit?1.45:1.9),q.z]);const off=w<=0.05||Math.abs(x)>1.05||Math.abs(y)>1.05;b.hidden=off;if(off)continue;
+    let px=(x+1)/2*r.width,py=(1-y)/2*r.height;const bw=b.offsetWidth||140,bh=(b.offsetHeight||26)+12;let lift=0;
+    for(let k=0;k<6;k++){const hit=placed.some(o=>Math.abs(o.x-px)<(o.w+bw)/2+4&&Math.abs(o.y-(py-lift))<bh);if(!hit)break;lift+=bh;}
+    placed.push({x:px,y:py-lift,w:bw});b.style.left=px+'px';b.style.top=py+'px';b.style.setProperty('--lift',lift+'px');
+    if(MODE==='view'){b.classList.toggle('far',Math.hypot(q.x-cam.x,q.z-cam.z)>TOUR_FACE);b.classList.toggle('hid',!!(TV&&TV.hid.has(q.P.id)));}}}
+function pickPersona(ev){if(!vpLast||!SC||!SC.personas)return null;const r=cv.getBoundingClientRect();let best=null,bd=34;
+  for(const q of SC.personas){if(MODE==='view'&&q.P.id===TID)continue;const [x,y,w]=projW(vpLast,[q.x,q.y+(q.sit?0.8:1.0),q.z]);if(w<=0)continue;
+    const d=Math.hypot((x+1)/2*r.width-(ev.clientX-r.left),(1-y)/2*r.height-(ev.clientY-r.top));if(d<bd){bd=d;best=q.P.id;}}
+  return best;}
+
+/* plan: open view (bright), blocked directions (grey), spots that see this person (red dots), passers-by who see them (red lines) */
+function drawTourMini(){if(!TV)return;const q=TV.q,w=tmini.width,h=tmini.height,R=TOUR_FACE+2,sc=w/(2*R);
+  const mp=(x,z)=>[w/2+(x-q.x)*sc,h/2+(z-q.z)*sc];const c=tx2;
+  c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.fillStyle='#F1F1EE';c.fillRect(0,0,w,h);
+  for(const it of SC.mini){if(it[0]==='r'){const a=mp(it[1],it[2]),b=mp(it[3],it[4]);c.fillStyle=it[5];c.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);}
+    else if(it[0]==='c'||it[0]==='o'){const p=mp(it[1],it[2]);c.beginPath();c.arc(p[0],p[1],it[3]*sc,0,7);if(it[0]==='c'){c.fillStyle=it[4];c.fill();}else{c.strokeStyle=it[4];c.lineWidth=1.5;c.stroke();}}
+    else if(it[0]==='l'){const a=mp(it[1],it[2]),b=mp(it[3],it[4]);c.strokeStyle=it[5];c.lineWidth=it[6]||2;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}}
+  // shade everything grey, then light up what the eye can reach
+  c.fillStyle='rgba(60,64,70,.34)';c.fillRect(0,0,w,h);
+  c.save();c.beginPath();const n=TV.rays.length;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,t=TV.rays[i],p=mp(q.x+Math.sin(a)*t,q.z-Math.cos(a)*t);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);}c.closePath();c.clip();
+  c.fillStyle='rgba(255,255,255,.62)';c.fillRect(0,0,w,h);c.restore();
+  // walls, piers and fins at eye level
+  c.fillStyle='#4E5359';for(const b of SC.occl){if(b.y1-b.y0<0.8||b.y0>q.eye[1]+0.6||b.y1<q.y+0.3)continue;const a=mp(b.x0,b.z0),e=mp(b.x1,b.z1);if(e[0]<0||a[0]>w||e[1]<0||a[1]>h)continue;c.fillRect(a[0],a[1],Math.max(1.2,e[0]-a[0]),Math.max(1.2,e[1]-a[1]));}
+  // 25 m ring and 120° view
+  const e0=mp(q.x,q.z);c.strokeStyle='rgba(20,23,26,.35)';c.setLineDash([5,5]);c.lineWidth=1.2;c.beginPath();c.arc(e0[0],e0[1],TOUR_FACE*sc,0,7);c.stroke();
+  c.beginPath();for(const a of [q.yaw-TOUR_FOV/2,q.yaw+TOUR_FOV/2]){const p=mp(q.x+Math.sin(a)*TOUR_FACE,q.z-Math.cos(a)*TOUR_FACE);c.moveTo(e0[0],e0[1]);c.lineTo(p[0],p[1]);}c.stroke();c.setLineDash([]);
+  if(q.sit){c.fillStyle='rgba(224,80,42,.55)';const s=Math.max(1.6,sc*0.32);for(const [x,z,v] of TV.field.pts)if(v){const p=mp(x,z);c.fillRect(p[0]-s/2,p[1]-s/2,s,s);}
+    c.strokeStyle='#E0502A';c.lineWidth=2;for(const cr of TV.seen){const p=mp(cr.x,cr.z);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(e0[0],e0[1]);c.stroke();}}
+  else{c.strokeStyle='#E0502A';c.lineWidth=1.6;for(const p of TV.sees){const a=mp(p.x,p.z);c.beginPath();c.moveTo(e0[0],e0[1]);c.lineTo(a[0],a[1]);c.stroke();}}
+  if(TV.pair){const pp=TV.pair,a=mp(pp.q.x,pp.q.z);c.lineWidth=2.4;if(pp.blocked){c.strokeStyle='#3A3E44';c.setLineDash([6,5]);}else c.strokeStyle='#E0502A';c.beginPath();c.moveTo(e0[0],e0[1]);c.lineTo(a[0],a[1]);c.stroke();c.setLineDash([]);}
+  // people: crowd, seated, personas
+  for(let i=0;i<SC.crowd.length;i++){const cr=SC.crowd[i],p=mp(cr.x,cr.z);const red=q.sit&&TV.seen.has(cr);c.fillStyle=red?'#E0502A':'#5E646B';c.beginPath();c.arc(p[0],p[1],red?5:3.6,0,7);c.fill();
+    c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(p[0]+cr.dx*11,p[1]+cr.dz*11);c.stroke();}
+  for(const p of SC.people){if(p.persona)continue;const a=mp(p.x,p.z);c.fillStyle=TV.sees.has(p)&&!q.sit?'#E0502A':'#8FA0CF';c.beginPath();c.arc(a[0],a[1],3.6,0,7);c.fill();}
+  const col=getComputedStyle(document.body).getPropertyValue(CUR==='a'?'--A':CUR==='b'?'--B':'--C').trim()||'#333';
+  for(const o of SC.personas){if(o===q)continue;const a=mp(o.x,o.z);c.fillStyle='#fff';c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();c.arc(a[0],a[1],7,0,7);c.fill();c.stroke();
+    c.fillStyle=col;c.font='600 10px '+getComputedStyle(document.body).fontFamily;c.textAlign='center';c.textBaseline='middle';c.fillText(String(numIn(o.P.id)),a[0],a[1]+0.5);}
+  c.fillStyle=col;c.beginPath();c.arc(e0[0],e0[1],8,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
+  c.beginPath();c.moveTo(e0[0]+Math.sin(cam.yaw)*8,e0[1]-Math.cos(cam.yaw)*8);c.lineTo(e0[0]+Math.sin(cam.yaw)*22,e0[1]-Math.cos(cam.yaw)*22);c.strokeStyle=col;c.lineWidth=3;c.stroke();
+  const L=[['rgba(255,255,255,.9)','이 자리에서 트인 범위 (눈높이)'],['rgba(60,64,70,.45)','기둥·벽·핀에 막힌 방향']];
+  if(q.sit)L.push(['#E0502A','붉은 점: 이 사람이 보이는 자리'],['#E0502A','붉은 선: 이 사람을 볼 수 있는 행인']);else L.push(['#E0502A','붉은 선: 눈에 들어오는 앉은 사람']);
+  if(TV.pair&&TV.pair.blocked)L.push(['#3A3E44',`점선: ${pn(TV.pair.q.P,'short')}까지 막힌 시선`]);
+  tlegend.innerHTML=L.map(([cl,t])=>`<span><i style="background:${cl};border:1px solid #B9BDC1"></i>${t}</span>`).join('');
+  const i=ORDER.indexOf(TID);tpos.textContent=`${i+1} / ${ORDER.length}`;document.getElementById('t-next').title='다음: '+pn(PBY[ORDER[(i+1)%ORDER.length]]);document.getElementById('t-prev').title='이전: '+pn(PBY[ORDER[(i-1+ORDER.length)%ORDER.length]]);}
+
 buildOverview();
 const h0=location.hash.slice(1),hk=h0.charAt(0);
-if(['a','b','c'].includes(hk)&&h0.length<=6){CUR=hk;loadScene();fitPlaza();setMode(h0.endsWith('-walk')?'walk':'plaza');if(MODE==='walk'){buildPresets();applyPreset(SC.start);}}else setMode('over');
+if(h0.startsWith('v-')&&PBY[h0.slice(2)]){CUR=PBY[h0.slice(2)].p;loadScene();fitPlaza();enterView(h0.slice(2));}else if(['a','b','c'].includes(hk)&&h0!=='all'&&h0.length<=6){CUR=hk;loadScene();fitPlaza();setMode(h0.endsWith('-walk')?'walk':'plaza');if(MODE==='walk'){buildPresets();applyPreset(SC.start);}}else setMode('over');
 requestAnimationFrame(frame);
-window.__iso={get MODE(){return MODE;},toPlaza,toOverview,toWalk,setVar,ov,pz,cam,get SC(){return SC;},applyPreset};
+window.__iso={get MODE(){return MODE;},toPersona,get TV(){return TV;},stepPersona,toPlaza,toOverview,toWalk,setVar,ov,pz,cam,get SC(){return SC;},applyPreset};
 })();
 </script>
 </body>
