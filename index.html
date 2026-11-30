@@ -62,7 +62,7 @@ canvas#gl:active{cursor:grabbing}
 .sec{display:grid;gap:4px;border-top:1px solid var(--rule);padding-top:10px}
 .sec h3{font:500 11px var(--mono);letter-spacing:.07em;color:var(--ink-2)}
 .sec p{color:var(--ink);font-size:14px}
-.sec.now h3::after{content:" · 지금";}
+.sec.now h3::after{content:" · 기존";}
 .sec.cur{border-top:2px solid var(--k)}
 .facts{display:flex;flex-wrap:wrap;gap:6px}
 .facts span{border:1px solid var(--rule);padding:2px 8px;font:500 12px var(--mono)}
@@ -173,6 +173,17 @@ body.view .joy{display:none!important}
 body.split .panel,body.split .thud,body.split .bar,body.split #pins{display:none!important}
 @media (orientation:portrait){.split-ui .divider{left:0;right:0;top:50%;bottom:auto;width:auto;height:2px;margin:-1px 0 0}.cap.r{left:12px;top:calc(50% + 12px)}.cap{min-width:0;padding:8px 10px}.cnum b{font-size:26px}}
 @media (max-width:760px){.thud{width:178px;top:calc(52px + env(safe-area-inset-top,0px));bottom:auto}.thud .legend,.thud .keys,.thud>.k{display:none}}
+@media (max-width:760px){.lg{display:none}}
+.shot{display:block;position:relative;border:1px solid var(--rule);padding:0;background:#E9E8E4;cursor:zoom-in;width:100%}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.shot span{position:absolute;left:6px;bottom:6px;background:rgba(21,24,27,.78);color:#fff;font-size:11.5px;padding:2px 7px;line-height:1.5}
+.shot:hover{border-color:var(--ink)}
+.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.photo{position:fixed;inset:0;z-index:7;background:#121416;display:grid;place-items:center}
+.photo img{max-width:100vw;max-height:100vh;object-fit:contain;display:block}
+.pcap{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--sheet);border:1px solid var(--ink);padding:8px 12px;font-size:13px;display:grid;gap:2px;max-width:calc(100vw - 28px)}
+.pcap small{color:var(--ink-2);font-size:11.5px}.pcap small b{font:500 11px var(--mono);border:1px solid var(--rule);padding:0 4px;color:var(--ink)}
+.pclose{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -183,9 +194,9 @@ body.split .panel,body.split .thud,body.split .bar,body.split #pins{display:none
 <div class="labels" id="pins"></div>
 
 <div class="bar">
-  <div class="seg" role="group" aria-label="지금과 설계">
-    <button id="v-now" aria-pressed="false">지금</button>
-    <button id="v-design" aria-pressed="true">설계</button>
+  <div class="seg" role="group" aria-label="기존 서울역광장과 설계 후 서울역광장">
+    <button id="v-now" aria-pressed="false">기존<span class="lg"> 서울역광장</span></button>
+    <button id="v-design" aria-pressed="true">설계 후<span class="lg"> 서울역광장</span></button>
   </div>
   <div class="seg" role="group" aria-label="표현">
     <button id="s-real" aria-pressed="true">실사</button>
@@ -208,8 +219,10 @@ body.split .panel,body.split .thud,body.split .bar,body.split #pins{display:none
   <canvas id="tmini" width="600" height="600" aria-label="평면도: 이 사람의 시야와 이 사람을 볼 수 있는 행인"></canvas>
   <div class="legend" id="tlegend"></div>
   <div class="tnav"><button class="btn" id="t-prev" aria-label="이전 사람">↑</button><span id="t-pos"></span><button class="btn" id="t-next" aria-label="다음 사람">↓</button><button class="btn" data-auto aria-pressed="false">▶ 자동</button></div>
-  <span class="keys"><b>→</b> 다음 장면 · <b>↓</b> 다음 사람 · <b>S</b> 나란히 · <b>P</b> 자동 · <b>Esc</b></span>
+  <span class="keys"><b>→</b> 다음 장면 · <b>↓</b> 다음 사람 · <b>S</b> 나란히 · <b>I</b> 이미지 · <b>P</b> 자동 · <b>Esc</b></span>
 </section>
+
+<div class="photo" id="photo" hidden role="dialog" aria-label="최종 설계 이미지"><img alt=""><div class="pcap"></div><button class="btn pclose" aria-label="닫기">닫기 ✕</button></div>
 
 <div class="split-ui" id="splitui" hidden>
   <div class="divider"></div>
@@ -530,7 +543,7 @@ function sceneC(){
     return {x0:Math.min(...q.map(v=>v[0])),x1:Math.max(...q.map(v=>v[0])),z0:Math.min(...q.map(v=>v[2])),z1:Math.max(...q.map(v=>v[2])),y0,y1};};
   const CORE=hex('#D6D4CE'), FIN=hex('#ECEBE6'), BENCH=hex('#A9A49B'), GRASS=hex('#C8AE76'), GRASS2=hex('#B39A62'), SOIL=hex('#7E6E58'),
     CONC=hex('#E2E0DA'), PAVE=hex('#DCD9D2'), METAL=hex('#8C9196'), GLASS=hex('#A9BEC6'), SB=hex('#4F6A72'), WHITE=hex('#F1F0EC');
-  const SBX=44, SBZ=0;   // Starbucks court centre
+  const SBX=-45, SBZ=20;   // Starbucks court centre: street level, at the corner of the big building south of the stairs
 
   /* street, sidewalk, station */
   flat(S,-200,-200,200,200,0,C.ground);
@@ -540,8 +553,10 @@ function sceneC(){
   box(S,30,5.4,-50,58,26,-14,C.white);for(let y=12;y<25;y+=3.5)box(S,30-0.02,y,-48,30,y+1.5,-14,C.glassB,{solid:false,occ:false});
 
   /* forecourt platform (+5.4) pieces around the stairs, the tiers and the street-level corner on the right */
-  box(S,-46,0,-22,-25,H2,28,CONC,{solid:false,occ:false});flat(S,-45.5,-21,-25.4,27.6,H2+0.02,hex('#8E9A6A'));
-  for(const [x,z] of [[-40,20],[-33,24],[-36,10],[-29,18]])blobTree(S,x,z,H2,5.5);
+  box(S,-56,0,-22,-25,H2,8,CONC,{solid:false,occ:false});{const G=hex('#8E9A6A');quadU(S,[-36,0.02,8],[-25,H2,8],[-25,H2,28],[-36,0.02,28],G);
+    tri(S,[-36,0,28],[-25,0,28],[-25,H2,28],[0,0,1],CORE);occl.push({x0:-36,x1:-25,z0:8,z1:28,y0:0,y1:H2*0.45},{x0:-30.5,x1:-25,z0:8,z1:28,y0:0,y1:H2});
+    for(const [x,z] of [[-28,24],[-27,15],[-31,19],[-33.5,12]])blobTree(S,x,z,H2*(x+36)/11,5.5);
+    for(let i=0;i<40;i++){const x=-35+((i*37)%100)/100*9.5,z=9+((i*53)%100)/100*18;grassTuft(S,x,z,H2*(x+36)/11,0.6,hex('#7E8F5A'));}}
   box(S,-25,0,-22,-11,H2,16.2,CONC,{solid:false,occ:false});
   box(S,CX-R2,0,-22,60,H2,CZ-R2,CONC,{solid:false,occ:false});
   const zEdge=x=>Math.abs(x-CX)<R2?CZ-Math.sqrt(R2*R2-(x-CX)**2):CZ;
@@ -632,46 +647,49 @@ function sceneC(){
       quad(S,[x,0,CZ-R2+2.4],[x+1,0,CZ-R2+2.4],[x+1,h1,CZ-R2+2.4],[x,h0,CZ-R2+2.4],[0,0,1],CORE);
       box(S,x,Math.min(h0,h1),CZ-R2+2.36,x+1,Math.min(h0,h1)+1.05,CZ-R2+2.42,GLASS,{solid:false,occ:false});}}
 
-  /* Starbucks: curved glass storefront in front of the annex, stepped seating down to a court with a big tree */
-  {const y=H2,P2=H2+1.35;box(S,30,y,-14,58,P2,-9,CONC,{solid:false});
-    const arcZ=x=>-14+3.2*Math.cos((x-SBX)/14*Math.PI/2);
-    for(let x=31;x<57;x+=1){const z0=arcZ(x),z1=arcZ(x+1);quadU(S,[x,P2,z0],[x+1,P2,z1],[x+1,P2+0.01,z1],[x,P2+0.01,z0],SB);
-      quad(S,[x,P2,z0],[x+1,P2,z1],[x+1,P2+4.2,z1],[x,P2+4.2,z0],[-(z1-z0),0,1],SB);
-      box(S,x-0.04,P2,z0-0.04,x+0.04,P2+4.2,z0+0.04,WHITE,{solid:false,occ:false});
-      quad(S,[x,P2+4.2,z0],[x+1,P2+4.2,z1],[x+1,P2+5.3,z1],[x,P2+5.3,z0],[-(z1-z0),0,1],WHITE);}
-    box(S,30.6,P2,-14,57.4,P2+5.4,-13.6,WHITE,{solid:false});box(S,SBX-3,P2+4.45,arcZ(SBX)+0.02,SBX+3,P2+5.05,arcZ(SBX)+0.08,hex('#2B2F30'),{solid:false,occ:false});
-    occl.push({x0:31,x1:57,z0:-14,z1:-10.6,y0:P2,y1:P2+5.3});
-    // three seating steps rising toward the storefront, with grass planters on some
-    for(let k=0;k<3;k++){const r0=6+k,r1=7+k,hh=y+0.45*(k+1),N=40;for(let i=0;i<N;i++){const a=Math.PI+i/N*Math.PI,b=Math.PI+(i+1)/N*Math.PI;
+  for(const [x,z] of [[34,-6],[50,-4],[42,8]])blobTree(S,x,z,H2,6.5);
+  /* Starbucks: the corner of the big building south of the stairs; curved glass storefront facing the court,
+     three seating steps rising toward it, a big tree with a ring bench, green stools, tables with umbrellas — all at street level */
+  {const y=0,P2=1.35,FX=-56;box(S,-95,0,-22,FX-0.4,16,30,hex('#E8E7E2'));for(let yy=5;yy<15;yy+=3.2)box(S,FX-0.42,yy,-20,FX-0.38,yy+1.6,29.5,C.glassB,{solid:false,occ:false});
+    box(S,FX-0.4,0,11,-53.6,P2,29,CONC,{solid:false});
+    const arcX=z=>FX+2.4*Math.cos((z-SBZ)/10*Math.PI/2);
+    for(let z=11;z<29;z+=1){const x0=arcX(z),x1=arcX(z+1);
+      quad(S,[x0,P2,z],[x1,P2,z+1],[x1,P2+4.0,z+1],[x0,P2+4.0,z],[1,0,-(x1-x0)],SB);
+      box(S,x0-0.04,P2,z-0.04,x0+0.04,P2+4.0,z+0.04,WHITE,{solid:false,occ:false});
+      quad(S,[x0,P2+4.0,z],[x1,P2+4.0,z+1],[x1,P2+5.1,z+1],[x0,P2+5.1,z],[1,0,-(x1-x0)],WHITE);}
+    box(S,arcX(SBZ)+0.02,P2+4.3,SBZ-3,arcX(SBZ)+0.08,P2+4.9,SBZ+3,hex('#2B2F30'),{solid:false,occ:false});
+    occl.push({x0:FX-0.4,x1:FX+2.4,z0:11,z1:29,y0:P2,y1:P2+5.1});
+    for(let k=0;k<3;k++){const r0=6+k,r1=7+k,hh=y+0.45*(k+1),N=40;for(let i=0;i<N;i++){const a=Math.PI/2+i/N*Math.PI,b=Math.PI/2+(i+1)/N*Math.PI;
         const A=[SBX+r0*Math.cos(a),hh,SBZ+r0*Math.sin(a)],B=[SBX+r0*Math.cos(b),hh,SBZ+r0*Math.sin(b)],Cc=[SBX+r1*Math.cos(b),hh,SBZ+r1*Math.sin(b)],Dd=[SBX+r1*Math.cos(a),hh,SBZ+r1*Math.sin(a)];
         quadU(S,A,B,Cc,Dd,CONC);quad(S,[A[0],y,A[2]],[B[0],y,B[2]],B,A,[-Math.cos((a+b)/2),0,-Math.sin((a+b)/2)],CORE);
         if(k===1&&i%5<2){const m=(a+b)/2;grassTuft(S,SBX+(r0+0.7)*Math.cos(m),SBZ+(r0+0.7)*Math.sin(m),hh,0.5,hex('#6E9460'));}}}
-    // big tree with a ring bench, green stools, tables with umbrellas, lounge chairs
     cyl(S,SBX,SBZ,y,y+3.4,0.45,0.32,10,hex('#8A7B68'));for(const [ox,oz,oy,r] of [[0,0,6.3,3.2],[1.8,0.8,5.6,2.3],[-1.9,-0.6,5.8,2.4],[0.4,-1.8,6.8,2.1],[-0.6,1.7,7.2,2]])blob(S,SBX+ox,y+oy,SBZ+oz,r,hex('#6F8F5B'));
-    for(let i=0;i<36;i++){const a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;for(const [r0,r1] of [[2.0,2.55]])quadU(S,[SBX+r0*Math.cos(a),y+0.45,SBZ+r0*Math.sin(a)],[SBX+r0*Math.cos(b),y+0.45,SBZ+r0*Math.sin(b)],[SBX+r1*Math.cos(b),y+0.45,SBZ+r1*Math.sin(b)],[SBX+r1*Math.cos(a),y+0.45,SBZ+r1*Math.sin(a)],WHITE);
+    for(let i=0;i<36;i++){const a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;quadU(S,[SBX+2*Math.cos(a),y+0.45,SBZ+2*Math.sin(a)],[SBX+2*Math.cos(b),y+0.45,SBZ+2*Math.sin(b)],[SBX+2.55*Math.cos(b),y+0.45,SBZ+2.55*Math.sin(b)],[SBX+2.55*Math.cos(a),y+0.45,SBZ+2.55*Math.sin(a)],WHITE);
       if(i%6===0)box(S,SBX+2.27*Math.cos(a)-0.04,y,SBZ+2.27*Math.sin(a)-0.04,SBX+2.27*Math.cos(a)+0.04,y+0.45,SBZ+2.27*Math.sin(a)+0.04,METAL,{solid:false,occ:false});}
     solids.push({x0:SBX-2.55,x1:SBX+2.55,z0:SBZ-2.55,z1:SBZ+2.55,y0:y,y1:y+0.45});
-    for(const [x,z] of [[SBX-4.2,SBZ+3.4],[SBX-3.2,SBZ+4.3],[SBX+3.5,SBZ+3.8]])box(S,x-0.25,y,z-0.25,x+0.25,y+0.45,z+0.25,hex('#2F6B4A'));
-    for(const [x,z] of [[SBX-9,SBZ+2],[SBX-10.5,SBZ-2.5],[SBX+9.5,SBZ+1.5],[38,-11.5],[50,-11.5]]){const yy=z<-9?P2:y;cyl(S,x,z,yy,yy+0.74,0.03,0.03,6,METAL);cyl(S,x,z,yy+0.72,yy+0.76,0.42,0.42,14,WHITE);
+    for(const [x,z] of [[SBX+3.4,SBZ-4.2],[SBX+4.3,SBZ-3.2],[SBX+3.8,SBZ+3.5]])box(S,x-0.25,y,z-0.25,x+0.25,y+0.45,z+0.25,hex('#2F6B4A'));
+    for(const [x,z] of [[SBX+2,SBZ-9],[SBX+6,SBZ-7.5],[SBX+7,SBZ+6],[-54.6,13.5],[-54.6,26.5]]){const yy=x<-53.6?P2:y;cyl(S,x,z,yy,yy+0.74,0.03,0.03,6,METAL);cyl(S,x,z,yy+0.72,yy+0.76,0.42,0.42,14,WHITE);
       cyl(S,x,z,yy,yy+2.4,0.03,0.03,4,METAL);cyl(S,x,z,yy+2.15,yy+2.6,1.6,0.04,12,hex('#E6E1D6'));
       for(let k=0;k<3;k++){const a=k/3*Math.PI*2;bentChair(S,x+Math.cos(a)*0.7,z+Math.sin(a)*0.7,a-Math.PI/2,hex('#D9D6CF'));}}
-    for(const [x,z] of [[30.5,-6],[57,-4],[34,10],[54,9]])blobTree(S,x,z,y,6.5);}
+    for(const [x,z] of [[-38,10.5],[-40,30.5],[-53,32]])blobTree(S,x,z,y,6.5);}
 
   /* people walking (static here; the tour animates its own) */
   for(const [x,z] of [[-14,33.5],[9,39],[17,32.6],[3,24.5]])walkers.push([x,0,z]);
   for(const [x,z] of [[-10,-6],[12,-10],[38,-4]])walkers.push([x,5.4,z]);
 
   /* plan */
-  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,CZ-R2,'#CFCFCA'],['r',-46,-22,-25,28,'#A9B38A'],['r',-25,16.2,-15.5,CZ,'#E4E4E0'],['r',-15.5,16.2,-11.5,CZ,'#8E9296'],
+  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,CZ-R2,'#CFCFCA'],['r',-56,-22,-25,8,'#CFCFCA'],['r',-36,8,-25,28,'#A9B38A'],['r',-95,-22,-56.4,30,'#C9C8C2'],['c',SBX,SBZ,9,'#D8D6CF'],['c',SBX,SBZ,6,'#E7E5DF'],['c',SBX,SBZ,2.55,'#9DB08A'],['r',-25,16.2,-15.5,CZ,'#E4E4E0'],['r',-15.5,16.2,-11.5,CZ,'#8E9296'],
     ['r',CX+R2,CZ-R2,90,CZ,'#E1E0DB'],['c',CX,CZ,R2,'#CFCFCA'],['c',CX,CZ,R1,'#DDDDD8'],['c',CX,CZ,R0,'#F2F2EF'],['c',CX,CZ+1.2,6.4,'#B0533F'],['c',CX,CZ+1.2,1.9,'#F2F2EF'],['c',CX,CZ+1.2,1.3,'#B0533F'],
     ['r',-60,CZ,90,37,'#C4C4BE'],['r',-90,37,90,51,'#8E9296'],['o',CX,CZ,R0,'#6C7076'],['o',CX,CZ,R1,'#6C7076'],['o',CX,CZ,R2,'#6C7076'],['l',CX,CZ-R0,CX,CZ-R2,'#6C7076',4],
-    ['c',32,23,4.4,'#A9BEC6'],['r',24,CZ-R2+0.2,88,CZ-R2+2.4,'#D6D4CE'],['c',SBX,SBZ,9,'#D8D6CF'],['c',SBX,SBZ,6,'#E7E5DF'],['c',SBX,SBZ,2.55,'#9DB08A'],['r',30,-14,58,-9,'#D8D6CF']);
-  mini2d.push(['t',-10,-9,'역 앞마당 (+5.4m)','#5A5F66'],['t',-18,33.4,'거리 (±0)','#5A5F66'],['t',SBX,-15.5,'스타벅스','#5A5F66']);
+    ['c',32,23,4.4,'#A9BEC6'],['r',24,CZ-R2+0.2,88,CZ-R2+2.4,'#D6D4CE']);
+  mini2d.push(['t',-10,-9,'역 앞마당 (+5.4m)','#5A5F66'],['t',-18,33.4,'거리 (±0)','#5A5F66'],['t',SBX-6,SBZ-10.5,'스타벅스','#5A5F66']);
 
   const groundAt=(x,z)=>{
-    if(x<-46||x>90)return 0;
+    if(x<-95||x>90)return 0;
     if(z<-22)return H2;
-    if(x<-25)return z<28?H2:0;
+    if(x<-56)return 0;
+    if(x<-36)return z<8?H2:court(x,z);
+    if(x<-25)return z<8?H2:z<28?H2*(x+36)/11:0;
     if(x<-15.5)return stairH(z);
     if(x<-11.5)return z>=30?0:z<16.2?H2:escH(z);
     if(x>=CX+R2){if(z<CZ-R2)return terr(x,z);if(z<CZ-R2+2.4&&x>=24)return H2*Math.max(0,Math.min(1,(88-x)/64));return 0;}
@@ -680,16 +698,17 @@ function sceneC(){
     if(r<R0)return 0;
     if(Math.abs(x-CX)<AW)return Math.min(H2,Math.max(0,Math.ceil((CZ-R0-z)/TR-1e-6))*ST);
     return r<R1?H1:H2;};
-  function terr(x,z){if(z>-14&&z<-9&&x>30&&x<58)return H2+1.35;const r=Math.hypot(x-SBX,z-SBZ);if(z<SBZ&&r>=6&&r<9)return H2+0.45*Math.ceil(r-6+1e-6);return H2;}
+  function terr(){return H2;}
+  function court(x,z){if(x<-53.6&&z>11&&z<29)return 1.35;const r=Math.hypot(x-SBX,z-SBZ);if(x<SBX&&r>=6&&r<9)return 0.45*Math.ceil(r-6+1e-6);return 0;}
   return {
     key:'c',eb:'C · 서울역 앞 광장',title:'곡선 단 걷기',
     text:'거리에서 붉은 벽돌 원을 지나 곡선 단을 올라 역 앞마당으로 가요. 핀을 뺀 자리(포셰)에 앉은 사람이 얼마나 보이는지 세어요.',
     note:'최종 이미지 기준: 왼쪽 곧은 계단과 에스컬레이터 두 대, 가운데 곡선 두 단(각 2.7m, 반지름 7 · 11.5 · 16m)과 가운데 계단, 오른쪽 지하철 유리 돔과 경사로, 역 앞마당의 스타벅스 앞 계단식 쉼터. 단의 벽은 폭 12cm·간격 46cm 세로 핀, 핀을 뺀 자리가 쉼터(입구 1.05 · 1.4 · 2.0m, 깊이 0.6m). 치수와 배치는 이미지를 보고 잡은 가정이에요.',
     label:'쉼터에 앉은 사람 중 보이는 사람',
-    bounds:{x0:-34,x1:60,z0:-16,z1:48},aerial:{t:[8,3,12],r:86},
+    bounds:{x0:-66,x1:40,z0:-16,z1:48},aerial:{t:[-14,3,14],r:104},
     presets:[['street','거리에서',{x:CX,z:41,yaw:0,pitch:0.02}],['floor','벽돌 원에서',{x:CX-1,z:28,yaw:-0.9,pitch:0.06}],['sitc','앉아서 보기',{x:CX-2,z:27,yaw:-0.9,pitch:0.06,sit:true}],
       ['stair','가운데 계단',{x:CX,z:24,yaw:0,pitch:0.12}],['terr','첫째 단 위',{x:CX-8.5,z:22,yaw:-Math.PI/4}],['top','역 앞마당에서',{x:CX,z:9,yaw:Math.PI,pitch:-0.15}],
-      ['sbux','스타벅스 앞',{x:SBX,z:SBZ+9,yaw:0,pitch:0.04}]],
+      ['sbux','스타벅스 앞',{x:SBX+10,z:SBZ+2,yaw:-Math.PI/2,pitch:0.04}]],
     start:'street',groundAt
   };
 }
@@ -701,7 +720,9 @@ function sceneCnow(){
   flat(S,-200,-200,200,200,0,C.ground);
   flat(S,-60,30,60,37,0.02,C.walk);flat(S,-90,37,90,51,0.03,C.road);for(let x=-86;x<90;x+=8)flat(S,x,43.8,x+4,44.1,0.035,hex('#EFEFEC'));
   // forecourt platform (+5.4) and its flanks
-  box(S,-46,0,-22,-21,H2,CZ,C.concTop,{solid:false});box(S,21,0,-22,60,H2,CZ,C.concTop,{solid:false});box(S,-21,0,-22,21,H2,CZ-21,C.concTop,{solid:false});
+  box(S,-56,0,-22,-21,H2,8,C.concTop,{solid:false});box(S,-36,0,8,-21,H2,CZ,C.concTop,{solid:false});flat(S,-56,8,-36,CZ,0.025,hex('#D9D7D0'));
+  box(S,-95,0,-22,-56.4,16,30,hex('#E8E7E2'));box(S,-56.45,0,12,-56.4,4.2,28,hex('#4F6A72'),{solid:false,occ:false});box(S,-56.5,4.2,11,-56.4,5.2,29,hex('#F1F0EC'),{solid:false,occ:false});
+  for(const [x,z] of [[-46,12],[-44,26]]){cyl(S,x,z,0,0.74,0.03,0.03,6,C.dark);cyl(S,x,z,0.72,0.76,0.42,0.42,14,hex('#F1F0EC'));}box(S,21,0,-22,60,H2,CZ,C.concTop,{solid:false});box(S,-21,0,-22,21,H2,CZ-21,C.concTop,{solid:false});
   box(S,-46,5.4,-50,30,30,-22,C.glassB);box(S,-24,5.4,-22.2,6,26,-22,hex('#C9D6DB'),{solid:false,occ:false});
   box(S,30,5.4,-50,58,26,-14,C.white);for(let y=9;y<28;y+=3.5)box(S,30-0.02,y,-48,30,y+1.5,-14,C.glassB,{solid:false,occ:false});
   // big straight stair, street (z=30) up to the forecourt (z=16), 40 risers of 13.5cm
@@ -725,21 +746,22 @@ function sceneCnow(){
   for(const [x,z] of [[-14,33.5],[9,39],[17,32.6],[6,28]])walkers.push([x,0,z]);
   walkers.push([-11,(Math.ceil(9/RUN)+1)*ST,CZ-9],[18,H1,CZ-10]);
   for(const [x,z] of [[-10,-6],[12,-10]])walkers.push([x,5.4,z]);
-  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,30,'#CFCFCA'],['r',-21,CZ-14,-5,CZ,'#E4E4E0'],['r',-5,CZ-14,-1,CZ,'#8E9296'],['r',-1,CZ-14,15,CZ-4,'#DDDDD8'],
+  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-56,-22,60,30,'#CFCFCA'],['r',-56,8,-36,30,'#E1E0DB'],['r',-95,-22,-56.4,30,'#C9C8C2'],['t',-50,7,'스타벅스','#5A5F66'],['r',-21,CZ-14,-5,CZ,'#E4E4E0'],['r',-5,CZ-14,-1,CZ,'#8E9296'],['r',-1,CZ-14,15,CZ-4,'#DDDDD8'],
     ['r',15,CZ-14,21,CZ,'#E4E4E0'],['r',-1,CZ-21,21,CZ-14,'#E4E4E0'],['r',-1,CZ-4,15,CZ,'#F1F1EE'],['c',5,CZ-9,1.2,'#585D63'],['r',-60,CZ,60,CZ+7,'#C4C4BE'],['r',-90,CZ+7,90,CZ+21,'#8E9296'],
     ['t',-10,-9,'역 앞마당 (+5.4m)','#5A5F66'],['t',7,CZ-10.5,'시계탑 테라스','#5A5F66'],['t',-18,CZ+3.4,'거리 (±0)','#5A5F66']);
   const groundAt=(x,z)=>{const zl=z-CZ;
+    if(x<-56)return 0;if(x<-36&&z>8)return 0;
     if(zl>=0)return 0;if(x<-21||x>21||zl<-21)return H2;
     if(x<-1){if(zl>-14)return Math.min(H2,Math.ceil(-zl/RUN-1e-6)*ST);return H2;}
     if(zl<-14)return Math.min(H2,H1+Math.ceil((-14-zl)/RUN-1e-6)*ST);
     if(x>15){if(zl>-7)return Math.min(H1,Math.ceil(-zl/RUN-1e-6)*ST);return H1;}
     if(zl>-4)return 0;return H1;};
   return {
-    key:'c',eb:'C · 서울역 앞 광장 · 지금',title:'계단 걷기',
+    key:'c',eb:'C · 서울역 앞 광장 · 기존',title:'계단 걷기',
     text:'거리에서 곧은 계단을 올라 역 앞마당으로 가요. 계단과 테라스에 앉은 사람이 얼마나 드러나는지 세어요.',
-    note:'지금 모습은 서울역 모형 사진을 바탕으로 단순하게 만들었어요. 계단 40단(단 높이 13.5cm, 디딤 35cm), 에스컬레이터, 시계탑 테라스(+2.7m). 계단과 테라스에 앉은 자리는 가정이에요.',
+    note:'기존 서울역광장 모습은 서울역 모형 사진을 바탕으로 단순하게 만들었어요. 계단 40단(단 높이 13.5cm, 디딤 35cm), 에스컬레이터, 시계탑 테라스(+2.7m). 계단과 테라스에 앉은 자리는 가정이에요.',
     label:'계단 · 테라스에 앉은 사람 중 보이는 사람',
-    bounds:{x0:-32,x1:46,z0:-14,z1:40},aerial:{t:[0,3,16],r:78},
+    bounds:{x0:-66,x1:40,z0:-14,z1:40},aerial:{t:[0,3,16],r:78},
     presets:[['street','거리에서',{x:0,z:41,yaw:0,pitch:0.04}],['stairsit','계단에 앉기',{x:-13,z:CZ-(14+0.55)*RUN,yaw:Math.PI,sit:true}],['up','계단 오르기',{x:-11,z:CZ-2,yaw:0,pitch:0.12}],
       ['terrace','시계탑 테라스',{x:7,z:CZ-6,yaw:Math.PI*1.1}],['top','역 앞마당에서',{x:0,z:8.5,yaw:Math.PI,pitch:-0.15}]],
     start:'street',groundAt
@@ -750,18 +772,32 @@ const STATION={"v":[364.54,28.41,-289.73,364.55,28.38,-289.79,364.45,28.38,-289.
 
 /* ================= GL ================= */
 const VS=`attribute vec3 p;attribute vec3 n;attribute vec3 c;uniform mat4 vp;uniform vec3 off;uniform vec2 rot;uniform vec3 sun;uniform vec3 eye;uniform vec4 tint;uniform float grow;uniform float two;uniform mat4 lvp;
-varying vec3 vc;varying float vd;varying vec4 vl;
+varying vec3 vc;varying float vd;varying vec4 vl;varying vec3 vw;varying vec3 vn;varying vec3 vb;varying float vt;
 void main(){vec3 q=vec3(p.x*rot.x-p.z*rot.y,p.y*grow,p.x*rot.y+p.z*rot.x)+off;vec3 nn=vec3(n.x*rot.x-n.z*rot.y,n.y,n.x*rot.y+n.z*rot.x);
  vec3 base=mix(c,tint.rgb,tint.a);float dd=dot(nn,sun);float l=two>0.5?abs(dd):max(dd,0.0);float hemi=0.5+0.5*(two>0.5?abs(nn.y):nn.y);
- vc=base*(0.56+0.14*hemi+0.42*l);vd=distance(q,eye);vl=lvp*vec4(q,1.0);gl_Position=vp*vec4(q,1.0);}`;
-const FS=`precision highp float;varying vec3 vc;varying float vd;varying vec4 vl;uniform vec3 fog;uniform vec2 fogR;uniform float alpha;uniform float unlit;uniform float sat;uniform sampler2D smap;uniform float useS;
+ vc=base*(0.56+0.14*hemi+0.42*l);vw=q;vn=nn;vb=c;vt=tint.a;vd=distance(q,eye);vl=lvp*vec4(q,1.0);gl_Position=vp*vec4(q,1.0);}`;
+const FS=`precision highp float;varying vec3 vc;varying float vd;varying vec4 vl;varying vec3 vw;varying vec3 vn;varying vec3 vb;varying float vt;uniform float pat;
+float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+vec3 mat(vec3 col){float f=1.0-smoothstep(9.0,36.0,vd);if(f<=0.0||pat<0.5||vt>0.01)return col;
+ vec3 b=vb;vec3 n=abs(vn);bool up=n.y>0.8;vec2 uv=up?vw.xz:vec2(n.z>n.x?vw.x:vw.z,vw.y);
+ if(b.r>0.55&&b.r<0.73&&b.g>0.2&&b.g<0.36&&b.b<0.27){float row=floor(uv.y/0.075);float jx=fract((uv.x+row*0.115)/0.23);float jy=fract(uv.y/0.075);
+  float m=(jy<0.14||jx<0.045)?1.0:0.0;float tone=(h2(vec2(floor((uv.x+row*0.115)/0.23),row))-0.5)*0.14;vec3 c2=mix(col*(1.0+tone),col*1.3+vec3(0.06),m*0.55);return mix(col,c2,f);}
+ if(b.r>0.7&&b.g>0.38&&b.g<0.52&&b.b>0.3&&b.b<0.46){vec2 P=uv/vec2(1.2,0.6);vec2 fp=fract(P);float j=(fp.x<0.008||fp.y<0.016)?1.0:0.0;
+  vec2 th=(fract(uv/vec2(0.6,0.3))-0.5)*vec2(0.6,0.3);float hole=length(th)<0.017?1.0:0.0;float tone=(h2(floor(P))-0.5)*0.09;
+  vec3 c2=col*(1.0+tone)*(1.0-0.2*j)*(1.0-0.4*hole);return mix(col,c2,f);}
+ if(abs(b.r-0.42)<0.05&&abs(b.g-0.443)<0.05&&abs(b.b-0.478)<0.05){float r=floor(vw.y/0.14);float jy=fract(vw.y/0.14);vec3 c2=col*(jy<0.13?0.82:1.0+(h2(vec2(floor(vw.x/0.32+r*0.5),r))-0.5)*0.12);return mix(col,c2,f);}
+ float L=dot(b,vec3(0.299,0.587,0.114));float sp=max(b.r,max(b.g,b.b))-min(b.r,min(b.g,b.b));
+ if(L>0.72&&sp<0.12){vec2 cell=up?uv/0.6:uv/vec2(1.5,0.75);vec2 fp=fract(cell);float j=(fp.x<0.014||fp.y<0.014)?1.0:0.0;float tone=(h2(floor(cell))-0.5)*(up?0.07:0.045);
+  vec3 c2=col*(1.0+tone)*(1.0-0.08*j);return mix(col,c2,f);}
+ return col;}
+uniform vec3 fog;uniform vec2 fogR;uniform float alpha;uniform float unlit;uniform float sat;uniform sampler2D smap;uniform float useS;
 float unpack(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}
 void main(){float sh=1.0;if(useS>0.5){vec3 s=vl.xyz/vl.w*0.5+0.5;if(s.x>0.0&&s.x<1.0&&s.y>0.0&&s.y<1.0&&s.z<1.0){float acc=0.0;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float d=unpack(texture2D(smap,s.xy+vec2(float(i),float(j))/2048.0));acc+=(s.z-0.0012>d)?1.0:0.0;}sh=1.0-0.4*acc/9.0;}}
- vec3 col=mix(vc*sh,fog,smoothstep(fogR.x,fogR.y,vd));float g=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(g*0.86+0.12),col,sat);gl_FragColor=vec4(mix(col,vec3(0.0),unlit),alpha);}`;
+ vec3 col=mix(mat(vc)*sh,fog,smoothstep(fogR.x,fogR.y,vd));float g=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(g*0.86+0.12),col,sat);gl_FragColor=vec4(mix(col,vec3(0.0),unlit),alpha);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o;}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
 const AT={p:gl.getAttribLocation(pr,'p'),n:gl.getAttribLocation(pr,'n'),c:gl.getAttribLocation(pr,'c')};
-const U={};for(const k of ['vp','off','rot','sun','eye','tint','fog','fogR','alpha','unlit','sat','grow','two','lvp','smap','useS'])U[k]=gl.getUniformLocation(pr,k);
+const U={};for(const k of ['vp','off','rot','sun','eye','tint','fog','fogR','alpha','unlit','sat','grow','two','lvp','smap','useS','pat'])U[k]=gl.getUniformLocation(pr,k);
 const DVS=`attribute vec3 p;uniform mat4 lvp;uniform vec3 off;uniform float grow;void main(){gl_Position=lvp*vec4(p.x+off.x,p.y*grow+off.y,p.z+off.z,1.0);}`;
 const DFS=`precision highp float;void main(){vec4 b=fract(gl_FragCoord.z*vec4(1.0,255.0,65025.0,16581375.0));b-=b.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);gl_FragColor=b;}`;
 const dpr_=gl.createProgram();gl.attachShader(dpr_,sh(gl.VERTEX_SHADER,DVS));gl.attachShader(dpr_,sh(gl.FRAGMENT_SHADER,DFS));gl.linkProgram(dpr_);
@@ -833,7 +869,7 @@ const toW=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push(W_(a[i],a[i+1]));ret
 const ZONES={
   a:{poly:[[375.6,-324.3],[406.9,-324.3],[406.9,-254.6],[375.6,-254.6]],T:(x,z)=>[375.6+z,-289.4-x],col:hex('#2F55D4'),lab:[392,-289]},
   b:{poly:[[229,-205.6],[322.7,-205.6],[322.7,-190.7],[229,-190.7]],T:(x,z)=>[287.7+(z-10),-199-x],col:hex('#C4452F'),lab:[276,-198]},
-  c:{poly:[[368.1,-179],[364.2,-175],[359.3,-172.9],[359.3,-137.8],[385.2,-105.1],[393.4,-109.7],[387,-117.2],[387,-118.9],[404.4,-134.2],[387.7,-152.7],[387.7,-155.5],[365,-156.2],[365.7,-175],[387.7,-175],[387.7,-179]],T:(x,z)=>[387+(z-30),-135-x],col:hex('#1E8A63'),lab:[378,-140]}};
+  c:{poly:[[368.1,-179],[364.2,-175],[359.3,-172.9],[359.3,-137.8],[385.2,-105.1],[393.4,-109.7],[387,-117.2],[387,-118.9],[404.4,-134.2],[387.7,-152.7],[387.7,-155.5],[365,-156.2],[365.7,-175],[387.7,-175],[387.7,-179]],T:(x,z)=>[387+(z-30),-158-x],col:hex('#1E8A63'),lab:[378,-140]}};
 const LINKS=[[[378,-256],[366,-236],[345,-220],[330,-204],[323,-199]],[[323,-196],[340,-188],[356,-181],[366,-177]],[[392,-254],[398,-230],[394,-200],[388,-180]]];
 let STYLE='real';
 function hsh(x,z){const s=Math.sin(x*12.9898+z*78.233)*43758.5453;return s-Math.floor(s);}
@@ -903,7 +939,8 @@ function ovPlazas(v){
         quad(a,[a0[0],h,a0[1]],[b0[0],h,b0[1]],[b1[0],h,b1[1]],[a1[0],h,a1[1]],[0,1,0],con);
         quad(a,[a0[0],0,a0[1]],[a1[0],0,a1[1]],[a1[0],h,a1[1]],[a0[0],h,a0[1]],[-Math.cos(m),0,Math.sin(m)],con);
         quad(a,[a0[0],h+0.3,a0[1]],[P(r0+1.2,t0)[0],h+0.3,P(r0+1.2,t0)[1]],[P(r0+1.2,t1)[0],h+0.3,P(r0+1.2,t1)[1]],[a1[0],h+0.3,a1[1]],[0,1,0],grn);}
-      const [cx,cz]=T(CX,31.2);cyl(a,cx,cz,0.07,0.1,6.4,6.4,40,brk);}
+      const [cx,cz]=T(CX,31.2);cyl(a,cx,cz,0.07,0.1,6.4,6.4,40,brk);
+      {const [sx,sz]=T(-45,20);cyl(a,sx,sz,0.07,1.35,9,9,30,hex('#D8D6CF'));cyl(a,sx,sz,1.35,1.4,6,6,30,hex('#E7E5DF'));cyl(a,sx,sz,0,3.4,0.45,0.3,8,hex('#8A7B68'));cyl(a,sx,sz,3.4,8.5,3.6,1.2,10,hex('#6F8F5B'));}}
   }
   solids=sv;occl=ov;return a;}
 function ovLinks(){const a=[];for(const L of LINKS)for(let i=0;i<L.length-1;i++){const [x0,z0]=L[i],[x1,z1]=L[i+1],d=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/d,uz=(z1-z0)/d,nx=-uz*0.7,nz=ux*0.7;
@@ -928,6 +965,9 @@ const D={
    concept:'포셰 뒤는 광장과 같은 연한 콘크리트라 앉은 사람의 배경이 달라지지 않아요. 비스듬한 시선은 핀과 칸 사이 벽에 걸리고, 사람이 모이는 자리는 붉은 벽돌 원으로 따로 만들어요.'}
 };
 let shadowDirty=true,shadowKey='';
+let bGlass=null;
+const GLASSC=[hex('#A9BEC6'),hex('#4F6A72')];
+function splitGlass(arr){const op=[],gs=[];for(let i=0;i<arr.length;i+=27){const c=[arr[i+6],arr[i+7],arr[i+8]];const g=GLASSC.some(q=>Math.abs(q[0]-c[0])+Math.abs(q[1]-c[1])+Math.abs(q[2]-c[2])<0.004);const t=g?gs:op;for(let k=0;k<27;k++)t.push(arr[i+k]);}return [op,gs];}
 let MODE='over',CUR=null,SC=null,bStatic=null,bShadow=null,bCtx=null,bPlz=null,bLink=null,showLinks=true,grow=1,growT0=0;
 const ov={cx:350,cz:-214,half:104,az:0.95,el:0.72};
 const pz={cx:0,cz:0,half:40,az:0.62,el:0.62,y:0};
@@ -1001,8 +1041,8 @@ const PERSONAS=[
   use:{design:'첫째 단 위, 핀을 뺀 포셰에 앉아 광장을 내려다봐요. 광장은 훤히 보이지만, 아래를 지나는 사람의 눈에는 잘 걸리지 않아요. 뒤도 광장과 같은 콘크리트라 배경에서 도드라지지 않아요.',
        now:'지금 같은 자리는 큰 계단의 한가운데예요. 계단에 앉으면 오르내리는 사람과 거리의 정면에 놓여요.'}},
  {id:'c4',p:'c',pose:'sit',name:'스타벅스 앞에서 책 읽는 사람',short:'스타벅스 앞 독서',
-  design:{x:41.43,z:-7.05,y:5.85,yaw:3.3,pitch:-0.04},now:{x:41.43,z:-7.05,y:5.4,yaw:3.3,pitch:-0.04,seat:'z'},
-  use:{design:'스타벅스 앞 테이블에서 책을 읽어요. 이 자리는 숨지 않아요. 대신 테이블과 파라솔이 모두 같은 모양이라 무엇을 샀는지, 얼마나 앉아 있었는지가 드러나지 않아요.',
+  design:{x:-52.05,z:17.43,y:0.45,yaw:1.92,pitch:-0.02},now:{x:-52.05,z:17.43,y:0,yaw:1.92,pitch:-0.02,seat:'z'},
+  use:{design:'스타벅스 앞 계단식 쉼터에 앉아 책을 읽어요. 누구나 앉는 자리라 무엇을 샀는지, 얼마나 앉아 있었는지가 드러나지 않아요.',
        now:'지금은 역 앞마당에 머물 자리가 따로 없어요. 같은 자리에 벤치를 놓으면 역으로 가는 흐름 바로 옆에 홀로 앉게 돼요.'}}
 ];
 const PAIRS={a3:'a1',a1:'a3',b1:'b2',b2:'b1',c3:'c1',c1:'c3'};
@@ -1079,14 +1119,14 @@ TOUR.c.routes={
     [2,[[-24,36],[-20.3,30],[-20.3,16],[-20,-10]]],[1.5,[[-17,-10],[-17.3,16],[-17.3,30],[-15,36]]],
     [2,[[-16,36],[-14.5,30],[-14.5,17],[-12,-18]]],[1.5,[[-12.5,-18],[-12.5,17],[-12.5,30],[-9,36]]],
     [1,[[30,-6],[25,12],[24,15.3],[88,15.3],[90,33]]],[1,[[50,36],[36,26],[32,23.5]]],
-    [1,[[-40,-8],[60,-4]]],[1,[[15,-18],[30,4],[40,6.5],[50,4],[56,-6]]]],
+    [1,[[-40,-8],[60,-4]]],[1.5,[[-70,34],[-50,28],[-46,25],[-53.2,20]]],[1.5,[[-53.2,21],[-44,28],[-30,34.6],[10,34.6]]]],
   now:[[3,[[-70,33],[70,33]]],[3,[[70,35.5],[-70,35.5]]],
     [3,[[-14,36],[-13,30],[-13,16],[-10,-5],[-10,-20]]],
     [2,[[-8,36],[-8,30],[-8,16],[-4,-20]]],
     [2,[[-2,36],[-3,30],[-3,16],[0,-18]]],
     [2,[[-6,-18],[-17,16],[-17,30],[-24,35.5]]],
     [1,[[18,36],[18,30],[18,23],[10,16],[10,9],[12,-20]]],
-    [1,[[-40,-8],[48,-4]]],[1,[[38,-16],[30,-2],[5,-12]]]]};
+    [1,[[-40,-8],[48,-4]]],[1.5,[[-70,34],[-50,28],[-46,25],[-55.5,20]]],[1.5,[[-55.5,21],[-44,28],[-30,34.6],[10,34.6]]]]};
 function seeded(n){let s=n%2147483647;if(s<=0)s+=2147483646;return ()=>{s=s*16807%2147483647;return (s-1)/2147483646;};}
 function liveSetup(sc,k,v){const RS=TOUR[k].routes[v]||TOUR[k].routes.both,gA=(x,z)=>sc.groundAt?sc.groundAt(x,z):0;
   sc.routes=RS.map(([w,pts])=>{const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
@@ -1117,7 +1157,7 @@ function shadeOf(sc,q,sd){const p=[q.x,q.y+(q.sit?0.95:1.3),q.z],e=[p[0]+sd[0]*1
 const builders={a:()=>sceneA(),b:()=>sceneB(),c:()=>sceneC()};
 function loadScene(){resetStore();SC=builders[CUR]();SC.S=S;SC.solids=solids;SC.occl=occl;SC.people=people;SC.walkers=walkers;SC.piers=piers;SC.mini=mini2d;
   tourSetup(SC,CUR,VAR,addSeat);prepScene(SC,CUR,VAR);SC.walkers=[];
-  for(const p of people)p.head=[p.x,p.y+1.17,p.z];bStatic=mkbuf(S,bStatic);buildShadow();lastN=-1;shadowDirty=true;}
+  for(const p of people)p.head=[p.x,p.y+1.17,p.z];{const [op,gs]=splitGlass(S);bStatic=mkbuf(op,bStatic);bGlass=mkbuf(gs,bGlass);bGlass.n=gs.length/9;SC.bGlass=bGlass;}buildShadow();lastN=-1;shadowDirty=true;}
 
 /* ================= panel ================= */
 const panel=document.getElementById('panel'),labels=document.getElementById('labels');
@@ -1127,14 +1167,14 @@ function renderPanel(){
     panel.style.removeProperty('--k');
     panel.innerHTML=`<div class="eb">공간프로그램분석 · 서울역</div><h1>오래 머물러도 드러나지 않는 광장</h1>
       <p>옛 서울역 앞(A)을 중심으로, 사람의 흐름이 가장 많은 두 곳(B · C)을 광장으로 만들어 세 광장을 잇는다. 색이 있는 곳이 우리가 고른 세 광장이에요. 눌러서 들어가 보세요.</p>
-      <div class="plist">${['a','b','c'].map(k=>`<button class="pbtn" data-p="${k}" style="--k:${K[k]}"><b>${D[k].L}</b><span>${D[k].name}<small>${D[k].role}</small></span><i>${VAR==='design'?'설계':'지금'}</i></button>`).join('')}</div>
+      <div class="plist">${['a','b','c'].map(k=>`<button class="pbtn" data-p="${k}" style="--k:${K[k]}"><b>${D[k].L}</b><span>${D[k].name}<small>${D[k].role}</small></span><i>${VAR==='design'?'설계 후':'기존'}</i></button>`).join('')}</div>
       <div class="sec"><h3>역사와의 거리</h3><p>같은 열주가 옛 서울역에서 멀어질수록 가벼워져요.</p></div>
       <div class="dist">${['a','b','c'].map(k=>`<div style="--k:${K[k]}"><b>${D[k].L}</b>${D[k].dist.split(' · ')[1]}<small>${D[k].dist.split(' · ')[0]}</small></div>`).join('')}</div>
-      <button class="go2" id="tourgo" style="--k:var(--ink)"><span>사람의 눈으로 보기<small>열 사람의 자리에서, 지금과 설계 후를 같은 자리로 비교해요</small></span><span aria-hidden="true">→</span></button>
+      <button class="go2" id="tourgo" style="--k:var(--ink)"><span>사람의 눈으로 보기<small>열 사람의 자리에서, 기존과 설계 후를 같은 자리로 비교해요</small></span><span aria-hidden="true">→</span></button>
       <label class="check"><input type="checkbox" id="links" ${showLinks?'checked':''}> 광장 사이 연결 보기</label>
       <p class="note"><a href="gaze/">두 시간, 몇 번 눈에 띄었나 →</a><br><a href="compare/">서울역, 지금과 설계 →</a></p>
       <p class="note">서울역 모형은 팀의 SketchUp 모델이고, 세 광장의 설계 형태는 그 위에 얹었어요. 검은 점선은 광장 사이를 잇는 길(어림)이에요. 드래그로 돌리고 휠로 확대해요.</p>`;
-    panel.querySelector('#links').onchange=e=>{showLinks=e.target.checked;};panel.querySelector('#tourgo').onclick=()=>toPersona(ORDER[0]);
+    panel.querySelector('#links').onchange=e=>{showLinks=e.target.checked;};panel.querySelector('#tourgo').onclick=()=>{toPersona(ORDER[0]);showPhoto(IMG[ORDER[0]]);};
   }else if(MODE==='view'){panel.style.setProperty('--k',K[CUR]);panel.innerHTML=viewPanelHTML();wireViewPanel();
   }else{
     const d=D[CUR];panel.style.setProperty('--k',K[CUR]);
@@ -1143,12 +1183,13 @@ function renderPanel(){
       <div class="head"><div class="L">${d.L}</div><div><h2>${d.name}</h2><small>${d.role}</small></div></div>
       <div class="facts">${(VAR==='now'?d.nowFacts:d.facts).map(f=>`<span>${f}</span>`).join('')}</div>
       <div class="sec"><h3>개요</h3><p>${d.over}</p></div>
-      <div class="sec ${VAR==='now'?'cur':''}"><h3>지금</h3><p>${d.now}</p></div>
-      <div class="sec ${VAR==='design'?'cur':''}"><h3>설계 후</h3><p>${d.design}</p></div>
+      <div class="sec ${VAR==='now'?'cur':''}"><h3>기존 서울역광장</h3><p>${d.now}</p></div>
+      <div class="sec ${VAR==='design'?'cur':''}"><h3>설계 후 서울역광장</h3><p>${d.design}</p></div>
       <div class="sec"><h3>어떻게 드러나지 않나</h3><p>${d.concept}</p></div>
+      ${walk?'':plazaGallery(CUR)}
       ${walk?'':personaListHTML(CUR)}
-      ${walk?`<p class="note">${SC.note||''}</p>`:`<button class="go2" id="gowalk"><span>직접 걸어 보기<small>${VAR==='design'?'설계 후':'지금'} 광장을 걷고, 앉아 보며 드러나는 사람을 세어요</small></span><span aria-hidden="true">→</span></button>
-      <p class="note">위의 "지금 · 설계"로 모형을 바꿔 보세요. 드래그로 돌리고 휠로 확대해요.</p>`}`;
+      ${walk?`<p class="note">${SC.note||''}</p>`:`<button class="go2" id="gowalk"><span>직접 걸어 보기<small>${VAR==='design'?'설계 후':'기존'} 광장을 걷고, 앉아 보며 드러나는 사람을 세어요</small></span><span aria-hidden="true">→</span></button>
+      <p class="note">위의 "기존 · 설계 후"로 모형을 바꿔 보세요. 드래그로 돌리고 휠로 확대해요.</p>`}`;
     panel.querySelector('#back').onclick=()=>walk?toPlaza():toOverview();
     const g=panel.querySelector('#gowalk');if(g)g.onclick=toWalk;wirePersonaList();
   }
@@ -1166,7 +1207,7 @@ function tween(obj,to,ms,done){const from={};for(const k in to)from[k]=obj[k];co
   anim=now=>{const k=Math.min(1,(now-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;for(const q in to)obj[q]=from[q]+(to[q]-from[q])*e;if(k>=1){anim=null;done&&done();}};}
 function withFade(fn){fade.classList.add('on');setTimeout(()=>{fn();requestAnimationFrame(()=>fade.classList.remove('on'));},reduce?0:260);}
 function setMode(m){MODE=m;document.body.classList.toggle('walk',m==='walk');document.body.classList.toggle('view',m==='view');hud.hidden=m!=='walk';ctrl.hidden=m!=='walk';thud.hidden=m!=='view';
-  if(m!=='view'){TID=null;if(SPLIT)exitSplit(true);if(AUTO)setAuto(false);}renderPanel();renderLabels();renderPins();
+  if(m!=='view'){TID=null;if(SPLIT)exitSplit(true);if(AUTO)setAuto(false);if(PHOTO)hidePhoto();}renderPanel();renderLabels();renderPins();
   const hs='#'+(m==='over'?'all':m==='view'?'v-'+TID:CUR+(m==='walk'?'-walk':''));if(location.hash!==hs){try{history.replaceState(null,'','#'+hs.slice(1));}catch(e){}}}
 function toPlaza(k){
   if(k)CUR=k;
@@ -1230,8 +1271,10 @@ addEventListener('keydown',e=>{if(e.target.closest('input'))return;
     if(c==='ArrowRight'||c==='PageDown'||c==='Space'||c==='Enter'){e.preventDefault();nextStep();return;}
     if(c==='ArrowLeft'||c==='PageUp'||c==='Backspace'){e.preventDefault();prevStep();return;}
     if(c==='ArrowDown'){e.preventDefault();stepPersona(1);return;}if(c==='ArrowUp'){e.preventDefault();stepPersona(-1);return;}
-    if(c==='KeyS'){SPLIT?exitSplit():enterSplit();return;}if(c==='KeyP'){setAuto(!AUTO);return;}
-    if(c==='Escape'){if(SPLIT)exitSplit();else toPlaza();return;}}
+    if(c==='KeyI'){PHOTO?hidePhoto():showPhoto(IMG[TID]);return;}
+    if(c==='KeyS'){if(PHOTO)hidePhoto();SPLIT?exitSplit():enterSplit();return;}if(c==='KeyP'){setAuto(!AUTO);return;}
+    if(c==='Escape'){if(PHOTO)hidePhoto();else if(SPLIT)exitSplit();else toPlaza();return;}}
+  else if(e.code==='Escape'&&PHOTO){hidePhoto();return;}
   keys[e.code]=true;if(MODE==='walk'&&e.code==='KeyC')setSit(cam.eyeH>1.4);
   if(MODE==='walk'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -1270,7 +1313,7 @@ function drawBuf(b,sat,g,two=0){if(!b||!b.n)return;gl.uniform1f(U.two,two);gl.un
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000);last=now;if(anim)anim(now);
   resize();gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);gl.uniform3f(U.off,0,0,0);gl.uniform2f(U.rot,1,0);gl.uniform4f(U.tint,0,0,0,0);gl.uniform3fv(U.fog,SKY);gl.uniform1f(U.grow,1);
+  gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);gl.uniform1f(U.pat,STYLE==='real'?1:0);gl.uniform3f(U.off,0,0,0);gl.uniform2f(U.rot,1,0);gl.uniform4f(U.tint,0,0,0,0);gl.uniform3fv(U.fog,SKY);gl.uniform1f(U.grow,1);
   const asp=cv.width/cv.height;let vp,eye;
   if(MODE==='over'||MODE==='plaza'){const o=MODE==='over'?ov:pz,dir=[Math.cos(o.el)*Math.sin(o.az),Math.sin(o.el),Math.cos(o.el)*Math.cos(o.az)];
     const c=[o.cx,MODE==='over'?0:o.y,o.cz];eye=[c[0]+dir[0]*400,c[1]+dir[1]*400,c[2]+dir[2]*400];
@@ -1353,19 +1396,22 @@ function flyTo(id){const from=eyePos(),fy=cam.yaw,fp=cam.pitch;TID=id;const q=cu
     if(k>=1){anim=null;placeCam(q);drawTourMini();}};}
 function stepPersona(d){const i=ORDER.indexOf(TID);toPersona(ORDER[(i+d+ORDER.length)%ORDER.length]);}
 /* presentation sequence: 설계 후 → 지금과 나란히 → next person */
-function nextStep(){if(MODE!=='view'){toPersona(ORDER[0]);return;}if(!SPLIT)enterSplit();else stepPersona(1);}
-function prevStep(){if(MODE!=='view')return;if(SPLIT)exitSplit();else stepPersona(-1);}
+function nextStep(){if(MODE!=='view'){toPersona(ORDER[0]);showPhoto(IMG[ORDER[0]]);return;}
+  if(PHOTO){hidePhoto();return;}
+  if(!SPLIT){enterSplit();return;}
+  const was=IMG[TID];stepPersona(1);if(IMG[TID]!==was)showPhoto(IMG[TID]);}
+function prevStep(){if(MODE!=='view')return;if(PHOTO){hidePhoto();return;}if(SPLIT)exitSplit();else stepPersona(-1);}
 function setAuto(on){AUTO=on;autoT=performance.now();document.querySelectorAll('[data-auto]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'❚❚ 멈춤':'▶ 자동';});}
-setInterval(()=>{if(AUTO&&MODE==='view'&&!anim&&performance.now()-autoT>(SPLIT?7000:5000)){autoT=performance.now();nextStep();}},250);
+setInterval(()=>{if(AUTO&&MODE==='view'&&!anim&&performance.now()-autoT>(PHOTO?4500:SPLIT?7000:5000)){autoT=performance.now();nextStep();}},250);
 let TB=null;
-function enterSplit(){if(MODE!=='view'||SPLIT||anim)return;const v2=VAR==='design'?'now':'design';SC2=snapshot(CUR,v2);SC2.bStatic=mkbuf(SC2.S);TV2=tvFor(SC2,TID);
+function enterSplit(){if(MODE!=='view'||SPLIT||anim)return;const v2=VAR==='design'?'now':'design';SC2=snapshot(CUR,v2);{const [op,gs]=splitGlass(SC2.S);SC2.bStatic=mkbuf(op);SC2.bGlass=mkbuf(gs);SC2.bGlass.n=gs.length/9;}TV2=tvFor(SC2,TID);
   if(!TB)TB=mkTarget();TB.key='';SPLIT=true;document.body.classList.add('split');splitui.hidden=false;renderSplitUI();}
-function exitSplit(quiet){if(!SPLIT)return;SPLIT=false;if(SC2&&SC2.bStatic)gl.deleteBuffer(SC2.bStatic.b);SC2=null;TV2=null;document.body.classList.remove('split');splitui.hidden=true;
+function exitSplit(quiet){if(!SPLIT)return;SPLIT=false;if(SC2&&SC2.bStatic){gl.deleteBuffer(SC2.bStatic.b);if(SC2.bGlass)gl.deleteBuffer(SC2.bGlass.b);}SC2=null;TV2=null;document.body.classList.remove('split');splitui.hidden=true;
   if(!quiet){renderPanel();renderPins();drawTourMini();}}
 function capHTML(v,tv){const q=tv.q,st=TV.st[v],nm=pn(q.P,'name',v);
   const lines=q.sit?`<div class="cnum"><b>${st.times.length}</b>번<small>두 시간 동안 눈에 띈 횟수</small></div><div class="crow"><span>보이는 자리 ${st.pct}%</span><span class="chip ${st.shade?'shade':'sun'}">${st.shade?'그늘':'햇빛'}</span></div>`
     :`<div class="cnum"><b>${tv.sees.size}</b>명<small>눈에 들어온 앉은 사람</small></div>${tv.pair?`<div class="crow"><span class="status" style="--c:${tv.pair.blocked?'#1E7A5B':'#E0502A'}">${pn(tv.pair.q.P,'short',v)} ${tv.pair.blocked?'가려짐':tv.pair.inView?'보임':'시야 밖'}</span></div>`:''}`;
-  return `<div class="ceb">${v==='now'?'지금':'설계 후'}</div><div class="cname">${nm}</div>${lines}`;}
+  return `<div class="ceb">${v==='now'?'기존 서울역광장':'설계 후 서울역광장'}</div><div class="cname">${nm}</div>${lines}`;}
 function renderSplitUI(){if(!SPLIT)return;const tvN=VAR==='now'?TV:TV2,tvD=VAR==='now'?TV2:TV;
   capL.innerHTML=capHTML('now',tvN);capR.innerHTML=capHTML('design',tvD);splitui.style.setProperty('--k',K[CUR]);
   sname.innerHTML=`<b>${D[CUR].L}</b>${numIn(TID)} / ${PERSONAS.filter(p=>p.p===CUR).length}`;}
@@ -1379,21 +1425,22 @@ function meter(rows){return `<div class="meter">${rows.map(([lab,val,max,txt,cur
 function viewPanelHTML(){const q=TV&&TV.q;if(!q)return '';const P=q.P,d=D[CUR],st=TV.st,cur=VAR;
   let body;
   if(q.sit){const nD=st.design.times.length,nN=st.now.times.length;
-    body=`<div class="sec"><h3>두 시간 동안 눈에 띈 횟수</h3><canvas id="tchart" width="680" height="300" aria-label="두 시간 동안 눈에 띈 횟수, 설계 후 ${nD}번, 지금 ${nN}번"></canvas>
-      <div class="cnt"><span class="d"><i></i>설계 후 <b>${nD}</b>번</span><span class="n"><i></i>지금 <b>${nN}</b>번</span><button class="btn" id="replay" aria-label="다시 재생">↻</button></div></div>
-      <div class="sec"><h3>이 사람이 보이는 자리</h3>${meter([['설계 후',st.design.pct,100,st.design.pct+'%',cur==='design'],['지금',st.now.pct,100,st.now.pct+'%',cur==='now']])}</div>
-      <div class="sec"><h3>앉은 자리</h3><div class="chips"><span class="chip ${st.design.shade?'shade':'sun'}">설계 후 · ${st.design.shade?'그늘':'햇빛'}</span><span class="chip ${st.now.shade?'shade':'sun'}">지금 · ${st.now.shade?'그늘':'햇빛'}</span></div></div>`;}
+    body=`<div class="sec"><h3>두 시간 동안 눈에 띈 횟수</h3><canvas id="tchart" width="680" height="300" aria-label="두 시간 동안 눈에 띈 횟수, 설계 후 ${nD}번, 기존 ${nN}번"></canvas>
+      <div class="cnt"><span class="d"><i></i>설계 후 <b>${nD}</b>번</span><span class="n"><i></i>기존 <b>${nN}</b>번</span><button class="btn" id="replay" aria-label="다시 재생">↻</button></div></div>
+      <div class="sec"><h3>이 사람이 보이는 자리</h3>${meter([['설계 후',st.design.pct,100,st.design.pct+'%',cur==='design'],['기존',st.now.pct,100,st.now.pct+'%',cur==='now']])}</div>
+      <div class="sec"><h3>앉은 자리</h3><div class="chips"><span class="chip ${st.design.shade?'shade':'sun'}">설계 후 · ${st.design.shade?'그늘':'햇빛'}</span><span class="chip ${st.now.shade?'shade':'sun'}">기존 · ${st.now.shade?'그늘':'햇빛'}</span></div></div>`;}
   else{const mx=Math.max(1,st.design.sees,st.now.sees);
-    body=`<div class="sec"><h3>눈에 들어온 앉은 사람 · 앞쪽 120°, 25m</h3>${meter([['설계 후',st.design.sees,mx,st.design.sees+'명',cur==='design'],['지금',st.now.sees,mx,st.now.sees+'명',cur==='now']])}</div>
+    body=`<div class="sec"><h3>눈에 들어온 앉은 사람 · 앞쪽 120°, 25m</h3>${meter([['설계 후',st.design.sees,mx,st.design.sees+'명',cur==='design'],['기존',st.now.sees,mx,st.now.sees+'명',cur==='now']])}</div>
       ${TV.pair?`<p class="status" style="--c:${TV.pair.blocked?'#1E7A5B':'#E0502A'}">${pn(TV.pair.q.P,'short')} · ${TV.pair.blocked?'가려짐':TV.pair.inView?'보임':'시야 밖'}</p>`:''}`;}
   const pr=PAIRS[P.id]?PBY[PAIRS[P.id]]:null;
   return `<button class="back" id="back">← 광장 보기</button>
     <div class="who"><div class="eb">${d.L} · ${d.name} · ${numIn(P.id)} / ${PERSONAS.filter(p=>p.p===CUR).length}</div><h2>${pn(P)}</h2></div>
-    <div class="vrow"><div class="vseg" role="group" aria-label="같은 자리, 지금과 설계"><button data-v="now" aria-pressed="${cur==='now'}">지금</button><button data-v="design" aria-pressed="${cur==='design'}">설계 후</button></div><button class="btn" id="splitgo">나란히 보기</button></div>
+    ${IMG[P.id]?shotHTML(IMG[P.id],true):''}
+    <div class="vrow"><div class="vseg" role="group" aria-label="같은 자리, 기존과 설계 후"><button data-v="now" aria-pressed="${cur==='now'}">기존</button><button data-v="design" aria-pressed="${cur==='design'}">설계 후</button></div><button class="btn" id="splitgo">나란히 보기</button></div>
     ${body}
     ${pr?`<button class="pairgo" id="pairgo"><span>${pn(pr,'short')}의 눈으로</span><span aria-hidden="true">→</span></button>`:''}
     <p class="note">가정: 1분에 지나가는 사람 A ${FLOW.a} · B ${FLOW.b} · C ${FLOW.c}명. 앞쪽 120°, 25m 안에서 0.5초 넘게 보이면 1번. 시선은 기둥·벽·핀·단에만 막혀요.</p>`;}
-function wireViewPanel(){panel.querySelector('#back').onclick=()=>{setAuto(false);toPlaza();};
+function wireViewPanel(){wireShots();panel.querySelector('#back').onclick=()=>{setAuto(false);toPlaza();};
   panel.querySelectorAll('.vseg button').forEach(b=>b.onclick=()=>setVar(b.dataset.v));
   panel.querySelector('#splitgo').onclick=()=>enterSplit();
   const g=panel.querySelector('#pairgo');if(g)g.onclick=()=>toPersona(PAIRS[TID]);
@@ -1412,10 +1459,10 @@ function drawChart(k){const cvc=panel.querySelector('#tchart');if(!cvc||!TV||!TV
   const nN=line(st.now.times,'#E0502A',3),nD=line(st.design.times,'#15181B',3);
   const mm=Math.floor(tEnd/60);c.fillStyle='#15181B';c.font='600 26px '+ff;c.textAlign='left';c.textBaseline='top';
   c.fillText(`${Math.floor(mm/60)}:${String(mm%60).padStart(2,'0')}`,L,0);
-  c.font='500 20px '+ff;c.textAlign='right';c.fillStyle='#5B6168';c.fillText(`설계 후 ${nD} · 지금 ${nN}`,w-R,4);}
+  c.font='500 20px '+ff;c.textAlign='right';c.fillStyle='#5B6168';c.fillText(`설계 후 ${nD} · 기존 ${nN}`,w-R,4);}
 function personaListHTML(k){return `<div class="sec"><h3>누구의 눈으로 볼까</h3></div>
   <div class="plist2">${PERSONAS.filter(p=>p.p===k).map((p,i)=>`<button data-t="${p.id}" style="--k:${K[k]}"><b>${i+1}</b><span>${pn(p)}</span><i>${p.pose==='sit'?'앉음':'걷는 중'}</i></button>`).join('')}</div>`;}
-function wirePersonaList(){panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toPersona(b.dataset.t));}
+function wirePersonaList(){wireShots();panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toPersona(b.dataset.t));}
 
 /* name tags above people */
 const pins=document.getElementById('pins');
@@ -1451,7 +1498,8 @@ function drawScene(sc,bS,bSh,tv,now){
     const hot=prof&&prof[p.a.r][p.a.o].vis[p.i],col=hot?RED:CLOTH[(p.a.r*7+Math.round(p.a.t0))%CLOTH.length];gl.uniform4f(U.tint,col[0],col[1],col[2],hot?0.88:0.55);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
   for(const q of sc.personas){if(q.sit||q===TQ)continue;const a=Math.atan2(-q.face[0],q.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,q.x,q.y,q.z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],SHOWP?0.82:0.55);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
   for(const [x,y,z] of sc.partners||[]){gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,x,y,z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],SHOWP?0.82:0.55);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
-  gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,0,0,0);gl.uniform4f(U.tint,0,0,0,0);}
+  gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,0,0,0);gl.uniform4f(U.tint,0,0,0,0);
+  if(sc.bGlass&&sc.bGlass.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.alpha,0.5);drawBuf(sc.bGlass,1,1,1);gl.uniform1f(U.alpha,1);gl.depthMask(true);gl.disable(gl.BLEND);}}
 /* 지금 | 설계 후, same person, same gaze; side by side (stacked on a tall screen) */
 function drawSplit(now){const W=cv.width,H=cv.height,stack=H>W,useS=STYLE==='real';
   if(useS){const key='scene:'+CUR+VAR;if(shadowDirty||shadowKey!==key){const t=SC.aerial.t;renderShadow([t[0],0,t[2]],110,[[bStatic,1]],sunDir);shadowKey=key;shadowDirty=false;}
@@ -1495,10 +1543,22 @@ function drawTourMini(){if(!TV||!TV.rays||SPLIT)return;const q=TV.q,w=tmini.widt
   c.fillStyle=col;c.beginPath();c.arc(e0[0],e0[1],8,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
   c.beginPath();c.moveTo(e0[0]+Math.sin(cam.yaw)*8,e0[1]-Math.cos(cam.yaw)*8);c.lineTo(e0[0]+Math.sin(cam.yaw)*22,e0[1]-Math.cos(cam.yaw)*22);c.strokeStyle=col;c.lineWidth=3;c.stroke();
   const L=[['rgba(255,255,255,.9)','트인 범위'],['rgba(60,64,70,.45)','막힌 방향']];
-  if(q.sit)L.push(['#E0502A','이 사람이 보이는 자리 · 지금 보고 있는 사람']);else L.push(['#E0502A','눈에 들어온 앉은 사람']);
+  if(q.sit)L.push(['#E0502A','이 사람이 보이는 자리 · 이 순간 보고 있는 사람']);else L.push(['#E0502A','눈에 들어온 앉은 사람']);
   if(TV.pair&&TV.pair.blocked)L.push(['#3A3E44',`점선: ${pn(TV.pair.q.P,'short')}까지 막힌 시선`]);
   const key=L.map(x=>x[1]).join('|');if(tlegend.dataset.k!==key){tlegend.dataset.k=key;tlegend.innerHTML=L.map(([cl,t])=>`<span><i style="background:${cl};border:1px solid #B9BDC1"></i>${t}</span>`).join('');}
   const i=ORDER.indexOf(TID);tpos.textContent=`${i+1} / ${ORDER.length}`;}
+
+/* final design images: each person and plaza is paired with the image of that place */
+const IMG={a3:'a-arcade',a1:'a-arcade',a2:'a-arcade',b1:'b-atrium',b2:'b-atrium',b3:'b-cloister',c2:'c-tiers',c3:'c-tiers',c1:'c-tiers',c4:'c-sbux3'};
+const IMGCAP={'a-aerial':'A · 옛 서울역 앞 광장 전경','a-arcade':'A · 정류장 쪽 열주 안','b-atrium':'B · 원형 아트리움','b-cloister':'B · 회랑 정원과 벽감','c-tiers':'C · 곡선 단과 포셰, 붉은 벽돌 원','c-sbux3':'C · 스타벅스 앞 계단식 쉼터','c-sbux1':'C · 스타벅스 앞 (낮)','c-sbux2':'C · 스타벅스 앞 나무와 원형 벤치'};
+const PIMG={a:['a-aerial','a-arcade'],b:['b-atrium','b-cloister'],c:['c-tiers','c-sbux3','c-sbux1','c-sbux2']};
+const photo=document.getElementById('photo'),photoImg=photo.querySelector('img'),photoCap=photo.querySelector('.pcap');let PHOTO=null;
+function showPhoto(n){if(!n)return;PHOTO=n;photoImg.src='img/'+n+'.jpg';photoImg.alt='최종 설계 이미지: '+(IMGCAP[n]||'');photoCap.innerHTML=`<b>설계 후 서울역광장</b> · ${IMGCAP[n]||''}<small>최종 이미지 · <b>I</b> 또는 <b>→</b> 모형으로</small>`;photo.hidden=false;}
+function hidePhoto(){PHOTO=null;photo.hidden=true;}
+photo.querySelector('.pclose').onclick=hidePhoto;photo.onclick=e=>{if(e.target===photo||e.target===photoImg)hidePhoto();};
+function shotHTML(n,big){return `<button class="shot${big?' big':''}" data-img="${n}"><img src="img/${n}.jpg" alt="최종 설계 이미지: ${IMGCAP[n]||''}" loading="lazy"><span>${big?'설계 이미지 · 크게 보기 (I)':IMGCAP[n]||''}</span></button>`;}
+function plazaGallery(k){const L=PIMG[k]||[];return L.length?`<div class="sec"><h3>최종 설계 이미지</h3></div><div class="gal">${L.map(n=>shotHTML(n)).join('')}</div>`:'';}
+function wireShots(){panel.querySelectorAll('.shot').forEach(b=>b.onclick=()=>showPhoto(b.dataset.img));}
 
 buildOverview();
 const h0=location.hash.slice(1),hk=h0.charAt(0);
