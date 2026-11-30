@@ -543,7 +543,7 @@ function sceneC(){
     return {x0:Math.min(...q.map(v=>v[0])),x1:Math.max(...q.map(v=>v[0])),z0:Math.min(...q.map(v=>v[2])),z1:Math.max(...q.map(v=>v[2])),y0,y1};};
   const CORE=hex('#D6D4CE'), FIN=hex('#ECEBE6'), BENCH=hex('#A9A49B'), GRASS=hex('#C8AE76'), GRASS2=hex('#B39A62'), SOIL=hex('#7E6E58'),
     CONC=hex('#E2E0DA'), PAVE=hex('#DCD9D2'), METAL=hex('#8C9196'), GLASS=hex('#A9BEC6'), SB=hex('#4F6A72'), WHITE=hex('#F1F0EC');
-  const SBX=-45, SBZ=20;   // Starbucks court centre: street level, at the corner of the big building south of the stairs
+  const SBX=-45, SBZ=18;   // Starbucks court centre: on the forecourt (+5.4) at the corner of the big building, past the top of the stairs
 
   /* street, sidewalk, station */
   flat(S,-200,-200,200,200,0,C.ground);
@@ -553,10 +553,8 @@ function sceneC(){
   box(S,30,5.4,-50,58,26,-14,C.white);for(let y=12;y<25;y+=3.5)box(S,30-0.02,y,-48,30,y+1.5,-14,C.glassB,{solid:false,occ:false});
 
   /* forecourt platform (+5.4) pieces around the stairs, the tiers and the street-level corner on the right */
-  box(S,-56,0,-22,-25,H2,8,CONC,{solid:false,occ:false});{const G=hex('#8E9A6A');quadU(S,[-36,0.02,8],[-25,H2,8],[-25,H2,28],[-36,0.02,28],G);
-    tri(S,[-36,0,28],[-25,0,28],[-25,H2,28],[0,0,1],CORE);occl.push({x0:-36,x1:-25,z0:8,z1:28,y0:0,y1:H2*0.45},{x0:-30.5,x1:-25,z0:8,z1:28,y0:0,y1:H2});
-    for(const [x,z] of [[-28,24],[-27,15],[-31,19],[-33.5,12]])blobTree(S,x,z,H2*(x+36)/11,5.5);
-    for(let i=0;i<40;i++){const x=-35+((i*37)%100)/100*9.5,z=9+((i*53)%100)/100*18;grassTuft(S,x,z,H2*(x+36)/11,0.6,hex('#7E8F5A'));}}
+  box(S,-56,0,-22,-25,H2,28,CONC,{solid:false,occ:false});
+  for(const [x,z] of [[-29,24],[-28,5]])blobTree(S,x,z,H2,5.5);
   box(S,-25,0,-22,-11,H2,16.2,CONC,{solid:false,occ:false});
   box(S,CX-R2,0,-22,60,H2,CZ-R2,CONC,{solid:false,occ:false});
   const zEdge=x=>Math.abs(x-CX)<R2?CZ-Math.sqrt(R2*R2-(x-CX)**2):CZ;
@@ -649,16 +647,16 @@ function sceneC(){
 
   for(const [x,z] of [[34,-6],[50,-4],[42,8]])blobTree(S,x,z,H2,6.5);
   /* Starbucks: the corner of the big building south of the stairs; curved glass storefront facing the court,
-     three seating steps rising toward it, a big tree with a ring bench, green stools, tables with umbrellas — all at street level */
-  {const y=0,P2=1.35,FX=-56;box(S,-95,0,-22,FX-0.4,16,30,hex('#E8E7E2'));for(let yy=5;yy<15;yy+=3.2)box(S,FX-0.42,yy,-20,FX-0.38,yy+1.6,29.5,C.glassB,{solid:false,occ:false});
-    box(S,FX-0.4,0,11,-53.6,P2,29,CONC,{solid:false});
+     three seating steps rising toward it, a big tree with a ring bench, green stools, tables with umbrellas — on the forecourt (+5.4), between the top of the stairs and the station entrance */
+  {const y=H2,P2=H2+1.35,FX=-56;box(S,-95,0,-22,FX-0.4,16,30,hex('#E8E7E2'));for(let yy=5;yy<15;yy+=3.2)box(S,FX-0.42,yy,-20,FX-0.38,yy+1.6,29.5,C.glassB,{solid:false,occ:false});
+    box(S,FX-0.4,0,9,-53.6,P2,27,CONC,{solid:false});
     const arcX=z=>FX+2.4*Math.cos((z-SBZ)/10*Math.PI/2);
-    for(let z=11;z<29;z+=1){const x0=arcX(z),x1=arcX(z+1);
+    for(let z=9;z<27;z+=1){const x0=arcX(z),x1=arcX(z+1);
       quad(S,[x0,P2,z],[x1,P2,z+1],[x1,P2+4.0,z+1],[x0,P2+4.0,z],[1,0,-(x1-x0)],SB);
       box(S,x0-0.04,P2,z-0.04,x0+0.04,P2+4.0,z+0.04,WHITE,{solid:false,occ:false});
       quad(S,[x0,P2+4.0,z],[x1,P2+4.0,z+1],[x1,P2+5.1,z+1],[x0,P2+5.1,z],[1,0,-(x1-x0)],WHITE);}
     box(S,arcX(SBZ)+0.02,P2+4.3,SBZ-3,arcX(SBZ)+0.08,P2+4.9,SBZ+3,hex('#2B2F30'),{solid:false,occ:false});
-    occl.push({x0:FX-0.4,x1:FX+2.4,z0:11,z1:29,y0:P2,y1:P2+5.1});
+    occl.push({x0:FX-0.4,x1:FX+2.4,z0:9,z1:27,y0:P2,y1:P2+5.1});
     for(let k=0;k<3;k++){const r0=6+k,r1=7+k,hh=y+0.45*(k+1),N=40;for(let i=0;i<N;i++){const a=Math.PI/2+i/N*Math.PI,b=Math.PI/2+(i+1)/N*Math.PI;
         const A=[SBX+r0*Math.cos(a),hh,SBZ+r0*Math.sin(a)],B=[SBX+r0*Math.cos(b),hh,SBZ+r0*Math.sin(b)],Cc=[SBX+r1*Math.cos(b),hh,SBZ+r1*Math.sin(b)],Dd=[SBX+r1*Math.cos(a),hh,SBZ+r1*Math.sin(a)];
         quadU(S,A,B,Cc,Dd,CONC);quad(S,[A[0],y,A[2]],[B[0],y,B[2]],B,A,[-Math.cos((a+b)/2),0,-Math.sin((a+b)/2)],CORE);
@@ -668,17 +666,17 @@ function sceneC(){
       if(i%6===0)box(S,SBX+2.27*Math.cos(a)-0.04,y,SBZ+2.27*Math.sin(a)-0.04,SBX+2.27*Math.cos(a)+0.04,y+0.45,SBZ+2.27*Math.sin(a)+0.04,METAL,{solid:false,occ:false});}
     solids.push({x0:SBX-2.55,x1:SBX+2.55,z0:SBZ-2.55,z1:SBZ+2.55,y0:y,y1:y+0.45});
     for(const [x,z] of [[SBX+3.4,SBZ-4.2],[SBX+4.3,SBZ-3.2],[SBX+3.8,SBZ+3.5]])box(S,x-0.25,y,z-0.25,x+0.25,y+0.45,z+0.25,hex('#2F6B4A'));
-    for(const [x,z] of [[SBX+2,SBZ-9],[SBX+6,SBZ-7.5],[SBX+7,SBZ+6],[-54.6,13.5],[-54.6,26.5]]){const yy=x<-53.6?P2:y;cyl(S,x,z,yy,yy+0.74,0.03,0.03,6,METAL);cyl(S,x,z,yy+0.72,yy+0.76,0.42,0.42,14,WHITE);
+    for(const [x,z] of [[SBX+2,SBZ-9],[SBX+6,SBZ-7.5],[SBX+7,SBZ+6],[-54.6,11.5],[-54.6,24.5]]){const yy=x<-53.6?P2:y;cyl(S,x,z,yy,yy+0.74,0.03,0.03,6,METAL);cyl(S,x,z,yy+0.72,yy+0.76,0.42,0.42,14,WHITE);
       cyl(S,x,z,yy,yy+2.4,0.03,0.03,4,METAL);cyl(S,x,z,yy+2.15,yy+2.6,1.6,0.04,12,hex('#E6E1D6'));
       for(let k=0;k<3;k++){const a=k/3*Math.PI*2;bentChair(S,x+Math.cos(a)*0.7,z+Math.sin(a)*0.7,a-Math.PI/2,hex('#D9D6CF'));}}
-    for(const [x,z] of [[-38,10.5],[-40,30.5],[-53,32]])blobTree(S,x,z,y,6.5);}
+    for(const [x,z] of [[-38,8.5],[-39,26.5],[-53,4]])blobTree(S,x,z,y,6.5);}
 
   /* people walking (static here; the tour animates its own) */
   for(const [x,z] of [[-14,33.5],[9,39],[17,32.6],[3,24.5]])walkers.push([x,0,z]);
   for(const [x,z] of [[-10,-6],[12,-10],[38,-4]])walkers.push([x,5.4,z]);
 
   /* plan */
-  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,CZ-R2,'#CFCFCA'],['r',-56,-22,-25,8,'#CFCFCA'],['r',-36,8,-25,28,'#A9B38A'],['r',-95,-22,-56.4,30,'#C9C8C2'],['c',SBX,SBZ,9,'#D8D6CF'],['c',SBX,SBZ,6,'#E7E5DF'],['c',SBX,SBZ,2.55,'#9DB08A'],['r',-25,16.2,-15.5,CZ,'#E4E4E0'],['r',-15.5,16.2,-11.5,CZ,'#8E9296'],
+  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,CZ-R2,'#CFCFCA'],['r',-56,-22,-25,28,'#CFCFCA'],['r',-95,-22,-56.4,30,'#C9C8C2'],['c',SBX,SBZ,9,'#D8D6CF'],['c',SBX,SBZ,6,'#E7E5DF'],['c',SBX,SBZ,2.55,'#9DB08A'],['r',-25,16.2,-15.5,CZ,'#E4E4E0'],['r',-15.5,16.2,-11.5,CZ,'#8E9296'],
     ['r',CX+R2,CZ-R2,90,CZ,'#E1E0DB'],['c',CX,CZ,R2,'#CFCFCA'],['c',CX,CZ,R1,'#DDDDD8'],['c',CX,CZ,R0,'#F2F2EF'],['c',CX,CZ+1.2,6.4,'#B0533F'],['c',CX,CZ+1.2,1.9,'#F2F2EF'],['c',CX,CZ+1.2,1.3,'#B0533F'],
     ['r',-60,CZ,90,37,'#C4C4BE'],['r',-90,37,90,51,'#8E9296'],['o',CX,CZ,R0,'#6C7076'],['o',CX,CZ,R1,'#6C7076'],['o',CX,CZ,R2,'#6C7076'],['l',CX,CZ-R0,CX,CZ-R2,'#6C7076',4],
     ['c',32,23,4.4,'#A9BEC6'],['r',24,CZ-R2+0.2,88,CZ-R2+2.4,'#D6D4CE']);
@@ -688,8 +686,7 @@ function sceneC(){
     if(x<-95||x>90)return 0;
     if(z<-22)return H2;
     if(x<-56)return 0;
-    if(x<-36)return z<8?H2:court(x,z);
-    if(x<-25)return z<8?H2:z<28?H2*(x+36)/11:0;
+    if(x<-25)return z<28?H2+(x<-36?court(x,z):0):0;
     if(x<-15.5)return stairH(z);
     if(x<-11.5)return z>=30?0:z<16.2?H2:escH(z);
     if(x>=CX+R2){if(z<CZ-R2)return terr(x,z);if(z<CZ-R2+2.4&&x>=24)return H2*Math.max(0,Math.min(1,(88-x)/64));return 0;}
@@ -699,7 +696,7 @@ function sceneC(){
     if(Math.abs(x-CX)<AW)return Math.min(H2,Math.max(0,Math.ceil((CZ-R0-z)/TR-1e-6))*ST);
     return r<R1?H1:H2;};
   function terr(){return H2;}
-  function court(x,z){if(x<-53.6&&z>11&&z<29)return 1.35;const r=Math.hypot(x-SBX,z-SBZ);if(x<SBX&&r>=6&&r<9)return 0.45*Math.ceil(r-6+1e-6);return 0;}
+  function court(x,z){if(x<-53.6&&z>9&&z<27)return 1.35;const r=Math.hypot(x-SBX,z-SBZ);if(x<SBX&&r>=6&&r<9)return 0.45*Math.ceil(r-6+1e-6);return 0;}
   return {
     key:'c',eb:'C · 서울역 앞 광장',title:'곡선 단 걷기',
     text:'거리에서 붉은 벽돌 원을 지나 곡선 단을 올라 역 앞마당으로 가요. 핀을 뺀 자리(포셰)에 앉은 사람이 얼마나 보이는지 세어요.',
@@ -708,7 +705,7 @@ function sceneC(){
     bounds:{x0:-66,x1:40,z0:-16,z1:48},aerial:{t:[-14,3,14],r:104},
     presets:[['street','거리에서',{x:CX,z:41,yaw:0,pitch:0.02}],['floor','벽돌 원에서',{x:CX-1,z:28,yaw:-0.9,pitch:0.06}],['sitc','앉아서 보기',{x:CX-2,z:27,yaw:-0.9,pitch:0.06,sit:true}],
       ['stair','가운데 계단',{x:CX,z:24,yaw:0,pitch:0.12}],['terr','첫째 단 위',{x:CX-8.5,z:22,yaw:-Math.PI/4}],['top','역 앞마당에서',{x:CX,z:9,yaw:Math.PI,pitch:-0.15}],
-      ['sbux','스타벅스 앞',{x:SBX+10,z:SBZ+2,yaw:-Math.PI/2,pitch:0.04}]],
+      ['sbux','스타벅스 앞',{x:SBX+11,z:SBZ+1,yaw:-Math.PI/2,pitch:0.0}]],
     start:'street',groundAt
   };
 }
@@ -720,9 +717,9 @@ function sceneCnow(){
   flat(S,-200,-200,200,200,0,C.ground);
   flat(S,-60,30,60,37,0.02,C.walk);flat(S,-90,37,90,51,0.03,C.road);for(let x=-86;x<90;x+=8)flat(S,x,43.8,x+4,44.1,0.035,hex('#EFEFEC'));
   // forecourt platform (+5.4) and its flanks
-  box(S,-56,0,-22,-21,H2,8,C.concTop,{solid:false});box(S,-36,0,8,-21,H2,CZ,C.concTop,{solid:false});flat(S,-56,8,-36,CZ,0.025,hex('#D9D7D0'));
-  box(S,-95,0,-22,-56.4,16,30,hex('#E8E7E2'));box(S,-56.45,0,12,-56.4,4.2,28,hex('#4F6A72'),{solid:false,occ:false});box(S,-56.5,4.2,11,-56.4,5.2,29,hex('#F1F0EC'),{solid:false,occ:false});
-  for(const [x,z] of [[-46,12],[-44,26]]){cyl(S,x,z,0,0.74,0.03,0.03,6,C.dark);cyl(S,x,z,0.72,0.76,0.42,0.42,14,hex('#F1F0EC'));}box(S,21,0,-22,60,H2,CZ,C.concTop,{solid:false});box(S,-21,0,-22,21,H2,CZ-21,C.concTop,{solid:false});
+  box(S,-56,0,-22,-21,H2,CZ,C.concTop,{solid:false});
+  box(S,-95,0,-22,-56.4,16,30,hex('#E8E7E2'));box(S,-56.45,H2,10,-56.4,H2+4.2,26,hex('#4F6A72'),{solid:false,occ:false});box(S,-56.5,H2+4.2,9,-56.4,H2+5.2,27,hex('#F1F0EC'),{solid:false,occ:false});
+  for(const [x,z] of [[-50,12],[-50,24]]){cyl(S,x,z,H2,H2+0.74,0.03,0.03,6,C.dark);cyl(S,x,z,H2+0.72,H2+0.76,0.42,0.42,14,hex('#F1F0EC'));}box(S,21,0,-22,60,H2,CZ,C.concTop,{solid:false});box(S,-21,0,-22,21,H2,CZ-21,C.concTop,{solid:false});
   box(S,-46,5.4,-50,30,30,-22,C.glassB);box(S,-24,5.4,-22.2,6,26,-22,hex('#C9D6DB'),{solid:false,occ:false});
   box(S,30,5.4,-50,58,26,-14,C.white);for(let y=9;y<28;y+=3.5)box(S,30-0.02,y,-48,30,y+1.5,-14,C.glassB,{solid:false,occ:false});
   // big straight stair, street (z=30) up to the forecourt (z=16), 40 risers of 13.5cm
@@ -746,11 +743,11 @@ function sceneCnow(){
   for(const [x,z] of [[-14,33.5],[9,39],[17,32.6],[6,28]])walkers.push([x,0,z]);
   walkers.push([-11,(Math.ceil(9/RUN)+1)*ST,CZ-9],[18,H1,CZ-10]);
   for(const [x,z] of [[-10,-6],[12,-10]])walkers.push([x,5.4,z]);
-  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-56,-22,60,30,'#CFCFCA'],['r',-56,8,-36,30,'#E1E0DB'],['r',-95,-22,-56.4,30,'#C9C8C2'],['t',-50,7,'스타벅스','#5A5F66'],['r',-21,CZ-14,-5,CZ,'#E4E4E0'],['r',-5,CZ-14,-1,CZ,'#8E9296'],['r',-1,CZ-14,15,CZ-4,'#DDDDD8'],
+  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-56,-22,60,30,'#CFCFCA'],['r',-95,-22,-56.4,30,'#C9C8C2'],['t',-50,6,'스타벅스','#5A5F66'],['r',-21,CZ-14,-5,CZ,'#E4E4E0'],['r',-5,CZ-14,-1,CZ,'#8E9296'],['r',-1,CZ-14,15,CZ-4,'#DDDDD8'],
     ['r',15,CZ-14,21,CZ,'#E4E4E0'],['r',-1,CZ-21,21,CZ-14,'#E4E4E0'],['r',-1,CZ-4,15,CZ,'#F1F1EE'],['c',5,CZ-9,1.2,'#585D63'],['r',-60,CZ,60,CZ+7,'#C4C4BE'],['r',-90,CZ+7,90,CZ+21,'#8E9296'],
     ['t',-10,-9,'역 앞마당 (+5.4m)','#5A5F66'],['t',7,CZ-10.5,'시계탑 테라스','#5A5F66'],['t',-18,CZ+3.4,'거리 (±0)','#5A5F66']);
   const groundAt=(x,z)=>{const zl=z-CZ;
-    if(x<-56)return 0;if(x<-36&&z>8)return 0;
+    if(x<-56)return 0;
     if(zl>=0)return 0;if(x<-21||x>21||zl<-21)return H2;
     if(x<-1){if(zl>-14)return Math.min(H2,Math.ceil(-zl/RUN-1e-6)*ST);return H2;}
     if(zl<-14)return Math.min(H2,H1+Math.ceil((-14-zl)/RUN-1e-6)*ST);
@@ -1041,7 +1038,7 @@ const PERSONAS=[
   use:{design:'첫째 단 위, 핀을 뺀 포셰에 앉아 광장을 내려다봐요. 광장은 훤히 보이지만, 아래를 지나는 사람의 눈에는 잘 걸리지 않아요. 뒤도 광장과 같은 콘크리트라 배경에서 도드라지지 않아요.',
        now:'지금 같은 자리는 큰 계단의 한가운데예요. 계단에 앉으면 오르내리는 사람과 거리의 정면에 놓여요.'}},
  {id:'c4',p:'c',pose:'sit',name:'스타벅스 앞에서 책 읽는 사람',short:'스타벅스 앞 독서',
-  design:{x:-52.05,z:17.43,y:0.45,yaw:1.92,pitch:-0.02},now:{x:-52.05,z:17.43,y:0,yaw:1.92,pitch:-0.02,seat:'z'},
+  design:{x:-52.05,z:15.43,y:5.85,yaw:1.92,pitch:-0.02},now:{x:-52.05,z:15.43,y:5.4,yaw:1.92,pitch:-0.02,seat:'z'},
   use:{design:'스타벅스 앞 계단식 쉼터에 앉아 책을 읽어요. 누구나 앉는 자리라 무엇을 샀는지, 얼마나 앉아 있었는지가 드러나지 않아요.',
        now:'지금은 역 앞마당에 머물 자리가 따로 없어요. 같은 자리에 벤치를 놓으면 역으로 가는 흐름 바로 옆에 홀로 앉게 돼요.'}}
 ];
@@ -1119,14 +1116,14 @@ TOUR.c.routes={
     [2,[[-24,36],[-20.3,30],[-20.3,16],[-20,-10]]],[1.5,[[-17,-10],[-17.3,16],[-17.3,30],[-15,36]]],
     [2,[[-16,36],[-14.5,30],[-14.5,17],[-12,-18]]],[1.5,[[-12.5,-18],[-12.5,17],[-12.5,30],[-9,36]]],
     [1,[[30,-6],[25,12],[24,15.3],[88,15.3],[90,33]]],[1,[[50,36],[36,26],[32,23.5]]],
-    [1,[[-40,-8],[60,-4]]],[1.5,[[-70,34],[-50,28],[-46,25],[-53.2,20]]],[1.5,[[-53.2,21],[-44,28],[-30,34.6],[10,34.6]]]],
+    [1,[[-40,-8],[60,-4]]],[2,[[-20.3,16],[-34,21],[-44,25.5],[-51,22],[-53.2,18]]],[2,[[-53.2,19],[-46,10.5],[-34,8],[-20,-5],[-15,-20]]]],
   now:[[3,[[-70,33],[70,33]]],[3,[[70,35.5],[-70,35.5]]],
     [3,[[-14,36],[-13,30],[-13,16],[-10,-5],[-10,-20]]],
     [2,[[-8,36],[-8,30],[-8,16],[-4,-20]]],
     [2,[[-2,36],[-3,30],[-3,16],[0,-18]]],
     [2,[[-6,-18],[-17,16],[-17,30],[-24,35.5]]],
     [1,[[18,36],[18,30],[18,23],[10,16],[10,9],[12,-20]]],
-    [1,[[-40,-8],[48,-4]]],[1.5,[[-70,34],[-50,28],[-46,25],[-55.5,20]]],[1.5,[[-55.5,21],[-44,28],[-30,34.6],[10,34.6]]]]};
+    [1,[[-40,-8],[48,-4]]],[2,[[-14,16],[-34,21],[-46,24],[-55.5,18]]],[2,[[-55.5,19],[-46,10.5],[-34,8],[-20,-5],[-15,-20]]]]};
 function seeded(n){let s=n%2147483647;if(s<=0)s+=2147483646;return ()=>{s=s*16807%2147483647;return (s-1)/2147483646;};}
 function liveSetup(sc,k,v){const RS=TOUR[k].routes[v]||TOUR[k].routes.both,gA=(x,z)=>sc.groundAt?sc.groundAt(x,z):0;
   sc.routes=RS.map(([w,pts])=>{const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
