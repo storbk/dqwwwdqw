@@ -299,69 +299,136 @@ function arcWall(arr,x0,z0,x1,z1,n,spring,top,pierW,t,col,opt={}){
 }
 function tree(arr,x,z,y=0,s=1){cyl(arr,x,z,y,y+2.3*s,0.14*s,0.1*s,6,C.trunk);cyl(arr,x,z,y+1.8*s,y+3.6*s,1.5*s,0.9*s,9,C.green);cyl(arr,x,z,y+3.6*s,y+4.6*s,0.9*s,0.05,9,C.green2);}
 
+/* ---- extra helpers for the final-image pass ---- */
+function triU(arr,a,b,c,col,up=true){const u=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],v=[c[0]-a[0],c[1]-a[1],c[2]-a[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const L=Math.hypot(...n)||1;n=n.map(x=>x/L);if(up&&n[1]<0)n=n.map(x=>-x);tri(arr,a,b,c,n,col);}
+function quadU(arr,a,b,c,d,col){triU(arr,a,b,c,col);triU(arr,a,c,d,col);}
+/* hip roof over a rectangle, ridge along the long side */
+function hipRoof(arr,x0,z0,x1,z1,y,h,col,ov=0.35){x0-=ov;z0-=ov;x1+=ov;z1+=ov;const w=x1-x0,d=z1-z0,A=[x0,y,z0],B=[x1,y,z0],Cc=[x1,y,z1],Dd=[x0,y,z1];
+  if(w>=d){const r=d/2,zm=(z0+z1)/2,R1=[x0+r,y+h,zm],R2=[x1-r,y+h,zm];quadU(arr,A,B,R2,R1,col);quadU(arr,Dd,Cc,R2,R1,col);triU(arr,A,Dd,R1,col);triU(arr,B,Cc,R2,col);}
+  else{const r=w/2,xm=(x0+x1)/2,R1=[xm,y+h,z0+r],R2=[xm,y+h,z1-r];quadU(arr,A,Dd,R2,R1,col);quadU(arr,B,Cc,R2,R1,col);triU(arr,A,B,R1,col);triU(arr,Dd,Cc,R2,col);}
+  quad(arr,[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0],[0,-1,0],col);}
+/* arched window / door: rectangle + semicircle on a wall facing +z (sz=1) or -z, +x (ax) */
+function archPanel(arr,cx,y0,w,hRect,z,col,face=[0,0,1],seg=12){const r=w/2,n=face;const P=(u,v)=>n[2]!==0?[cx+u*n[2],y0+v,z]:[z,y0+v,cx-u*n[0]];
+  quad(arr,P(-r,0),P(r,0),P(r,hRect),P(-r,hRect),n,col);for(let i=0;i<seg;i++){const a0=Math.PI*i/seg,a1=Math.PI*(i+1)/seg;tri(arr,P(0,hRect),P(r*Math.cos(a0),hRect+r*Math.sin(a0)),P(r*Math.cos(a1),hRect+r*Math.sin(a1)),n,col);}}
+function bentChair(arr,x,z,ang,col){const c=Math.cos(ang),s=Math.sin(ang),R=(u,v)=>[x+u*c-v*s,z+u*s+v*c];const p=R(0,0),b=R(0,-0.2);
+  cyl(arr,p[0],p[1],0.44,0.48,0.21,0.21,10,col);for(const [u,v] of [[-0.14,-0.14],[0.14,-0.14],[-0.14,0.14],[0.14,0.14]]){const q=R(u,v);cyl(arr,q[0],q[1],0,0.44,0.018,0.018,4,C.dark);}
+  cyl(arr,b[0],b[1],0.48,0.88,0.02,0.02,4,col);const t=R(0,-0.21);box(arr,t[0]-0.18*Math.abs(c)-0.02,0.8,t[1]-0.18*Math.abs(s)-0.02,t[0]+0.18*Math.abs(c)+0.02,0.88,t[1]+0.18*Math.abs(s)+0.02,col,{solid:false,occ:false});}
+function bistro(arr,x,z,n,col,wood){cyl(arr,x,z,0,0.72,0.03,0.03,6,C.dark);cyl(arr,x,z,0,0.04,0.22,0.22,8,C.dark);cyl(arr,x,z,0.72,0.76,0.36,0.36,14,wood||col);
+  if(solids)solids.push({x0:x-0.36,x1:x+0.36,z0:z-0.36,z1:z+0.36,y0:0,y1:0.76});
+  for(let i=0;i<n;i++){const a=i/n*Math.PI*2+0.4;bentChair(arr,x+Math.cos(a)*0.62,z+Math.sin(a)*0.62,a-Math.PI/2,col);}}
+function woodBench(arr,x,z,len,alongX,faceSign,y=0){const W=C.timber2||hex('#A86F3C');const hx=alongX?len/2:0.24,hz=alongX?0.24:len/2;
+  box(arr,x-hx,y+0.4,z-hz,x+hx,y+0.46,z+hz,W,{occ:false});
+  const bo=0.22*faceSign;if(alongX)box(arr,x-hx,y+0.5,z-bo-0.03,x+hx,y+0.86,z-bo+0.03,W,{solid:false,occ:false});else box(arr,x-bo-0.03,y+0.5,z-hz,x-bo+0.03,y+0.86,z+hz,W,{solid:false,occ:false});
+  for(const s of [-1,1]){const lx=alongX?x+s*(hx-0.15):x,lz=alongX?z:z+s*(hz-0.15);box(arr,lx-(alongX?0.03:0.2),y,lz-(alongX?0.2:0.03),lx+(alongX?0.03:0.2),y+0.4,lz+(alongX?0.2:0.03),C.dark,{solid:false,occ:false});}}
+function fern(arr,x,z,y,s){const g=[C.green||hex('#6E9460'),hex('#5F8A4E'),hex('#7FA062')];for(let i=0;i<5;i++){const a=i/5*Math.PI*2+x*1.7,ex=x+Math.cos(a)*0.42*s,ez=z+Math.sin(a)*0.42*s,px=-Math.sin(a)*0.12*s,pz=Math.cos(a)*0.12*s;
+  triU(arr,[x,y+0.05,z],[ex+px,y+0.55*s,ez+pz],[ex-px,y+0.55*s,ez-pz],g[i%3]);triU(arr,[x,y+0.05,z],[ex-px*0.4,y+0.25*s,ez-pz*0.4],[ex+px,y+0.55*s,ez+pz],g[(i+1)%3]);}}
+function blob(arr,x,y,z,r,col,ry){ry=ry||r*0.85;const NA=9,NB=6,dk=col.map(c=>c*0.82),lt=col.map(c=>Math.min(1,c*1.08));
+  for(let j=0;j<NB;j++){const b0=-Math.PI/2+j/NB*Math.PI,b1=-Math.PI/2+(j+1)/NB*Math.PI,cl=j<2?dk:j>3?lt:col;
+    for(let i=0;i<NA;i++){const a0=i/NA*Math.PI*2+j*0.3,a1=(i+1)/NA*Math.PI*2+j*0.3;
+      const V=(a,b)=>{const w=1+0.12*Math.sin(a*3+b*2+x);return [x+r*w*Math.cos(b)*Math.cos(a),y+ry*Math.sin(b),z+r*w*Math.cos(b)*Math.sin(a)];};
+      const A=V(a0,b0),B=V(a1,b0),Cc=V(a1,b1),Dd=V(a0,b1),m=[(a0+a1)/2,(b0+b1)/2],n=[Math.cos(m[1])*Math.cos(m[0]),Math.sin(m[1]),Math.cos(m[1])*Math.sin(m[0])];
+      tri(arr,A,B,Cc,n,cl);tri(arr,A,Cc,Dd,n,cl);}}}
+function blobTree(arr,x,z,y,h){cyl(arr,x,z,y,y+h*0.5,0.16,0.1,7,hex('#6B5642'));const g=[hex('#6F9558'),hex('#7FA062'),hex('#5F874C')];
+  for(const [ox,oz,oy,r,k] of [[0,0,0.72,0.3,0],[0.22,0.12,0.6,0.22,1],[-0.2,-0.1,0.62,0.22,2],[0.05,-0.2,0.85,0.2,1],[-0.08,0.2,0.84,0.19,0]])blob(arr,x+ox*h,y+oy*h,z+oz*h,r*h,g[k]);}
+function slimTree(arr,x,z,y,h){cyl(arr,x,z,y,y+h*0.6,0.09,0.06,6,hex('#6B5642'));const g=[hex('#6F9558'),hex('#86A866'),hex('#5D8549')];
+  for(const [ox,oz,oy,r,k] of [[0,0,0.72,0.2,0],[0.12,0.06,0.62,0.15,1],[-0.1,-0.06,0.66,0.14,2],[0,0,0.88,0.13,1]])blob(arr,x+ox*h,y+oy*h,z+oz*h,r*h,g[k],r*h*1.15);}
+function grassTuft(arr,x,z,y,h,col){const dk=col.map(c=>c*0.85);for(let i=0;i<7;i++){const a=i/7*Math.PI*2+x*3.1+z,lean=0.18+0.1*(i%3),ex=x+Math.cos(a)*lean*h,ez=z+Math.sin(a)*lean*h,px=-Math.sin(a)*0.04,pz=Math.cos(a)*0.04;
+  triU(arr,[x+px*1.5,y,z+pz*1.5],[x-px*1.5,y,z-pz*1.5],[ex,y+h*(0.75+0.25*((i*3)%4)/3),ez],i%2?col:dk);}}
 
-/* ================= scene A: 옛 서울역 앞 광장 ================= */
+/* ================= scene A: 옛 서울역 앞 광장 (최종 이미지 기준) ================= */
 function sceneA(){
   const W=28.5,D=28.5,ARC=4,NOW=VAR==='now';
-  flat(S,-200,-120,200,200,0,C.ground);flat(S,-70,-2,70,60,0.02,C.walk);flat(S,-W,0,W,D,0.04,C.pave);
-  flat(S,-W-ARC,0,-W,D+ARC,0.045,C.arcFloor);flat(S,W,0,W+ARC,D+ARC,0.045,C.arcFloor);flat(S,-W,D,W,D+ARC,0.045,C.arcFloor);
+  const BEIGE=hex('#E4D9C2'),BEIGE2=hex('#D3C5A8'),CEIL=hex('#EDE7DA'),SLATE=hex('#6B717A'),SLATE2=hex('#7B818A'),BRICK=hex('#A9503A'),BRICK2=hex('#93412E'),
+    STONE=hex('#E9E2D2'),PAVE=hex('#E3E0D8'),FLOOR=hex('#D9D3C6'),WOOD=hex('#7B4B2C'),TOP=hex('#8A5A36'),GLOW=hex('#F2C680'),GLASS=hex('#4E5D66'),DOME=hex('#7FA697');
+  flat(S,-200,-120,200,200,0,C.ground);flat(S,-70,-2,70,60,0.02,hex('#CFCCC4'));flat(S,-W,0,W,D,0.04,PAVE);
+  if(!NOW){flat(S,-W-ARC,0,-W,D+ARC,0.045,FLOOR);flat(S,W,0,W+ARC,D+ARC,0.045,FLOOR);flat(S,-W,D,W,D+ARC,0.045,FLOOR);}
   flat(S,-90,D+ARC+2.5,90,D+ARC+16,0.03,C.road);for(let x=-86;x<90;x+=8)flat(S,x,D+ARC+9.1,x+4,D+ARC+9.4,0.035,hex('#E8E6DF'));
-  box(S,-57,0,-22,57,13.5,0,C.brick);box(S,-57.3,6,-22.3,57.3,6.5,0.3,C.stone,{solid:false});box(S,-57.5,13.5,-22.5,57.5,14.2,0.5,C.stone,{solid:false});
-  box(S,-56,14.2,-21,56,16.5,-1,C.roofSlate,{solid:false});box(S,-14,0,-24,14,19.5,1.5,C.brick);box(S,-14.3,13.5,-24.3,14.3,14.2,1.8,C.stone,{solid:false});
-  for(let k=0;k<6;k++){const t0=k/6*Math.PI/2,t1=(k+1)/6*Math.PI/2;cyl(S,0,-10,19.5+9*Math.sin(t0),19.5+9*Math.sin(t1),7*Math.cos(t0),7*Math.cos(t1)+0.001,20,C.dome);}
-  box(S,-4,0,1.5,4,6,1.6,C.dark,{solid:false,occ:false});
-  for(const sx of [-1,1]){box(S,sx*36-6,0,-22,sx*36+6,16,1,C.brick);box(S,sx*36-6.3,16,-22.3,sx*36+6.3,16.6,1.3,C.stone,{solid:false});}
-  for(let x=-52;x<=52;x+=4){if(Math.abs(x)<15||Math.abs(Math.abs(x)-36)<7)continue;box(S,x-0.8,2,0,x+0.8,5,0.08,C.dark,{solid:false,occ:false});box(S,x-0.8,8,0,x+0.8,11.5,0.08,C.dark,{solid:false,occ:false});}
+  flat(S,-2,D+ARC+2.7,20,D+ARC+2.85,0.036,hex('#E8E6DF'));
+  /* ---- old Seoul Station: brick, stone bands, slate hip roofs, green dome on a drum, turrets, big arched window ---- */
+  box(S,-57,0,-22,57,13.5,0,BRICK);box(S,-57.3,6,-22.3,57.3,6.5,0.3,STONE,{solid:false});box(S,-57.5,13.5,-22.5,57.5,14.2,0.5,STONE,{solid:false});
+  for(const sx of [-1,1]){hipRoof(S,Math.min(sx*14,sx*30),-21,Math.max(sx*14,sx*30),-1,14.2,4.2,SLATE);hipRoof(S,Math.min(sx*42,sx*56),-21,Math.max(sx*42,sx*56),-1,14.2,4.2,SLATE);
+    box(S,sx*36-6,0,-22,sx*36+6,16,1,BRICK);box(S,sx*36-6.3,16,-22.3,sx*36+6.3,16.6,1.3,STONE,{solid:false});hipRoof(S,sx*36-6,-22,sx*36+6,1,16.6,4.6,SLATE2);
+    archPanel(S,sx*36,2,4.2,5.5,1.02,GLASS);archPanel(S,sx*36,9.5,3.4,2.6,1.02,GLASS);}
+  box(S,-14,0,-24,14,16,1.5,BRICK);box(S,-14.3,15.4,-24.3,14.3,16.2,1.8,STONE,{solid:false});hipRoof(S,-14,-24,14,1.5,16.2,4.6,SLATE2);
+  archPanel(S,0,4.6,10.5,4.5,1.53,GLASS);archPanel(S,0,4.6,11.3,4.5,1.51,STONE);box(S,-5.5,3.9,1.5,5.5,4.3,4.4,hex('#5A3A2C'),{solid:false,occ:false});
+  box(S,-3,0,1.5,3,3.9,1.56,hex('#3E3430'),{solid:false,occ:false});
+  cyl(S,0,-10,19,23,6.4,6.4,24,BRICK2);for(let k=0;k<7;k++){const t0=k/7*Math.PI/2,t1=(k+1)/7*Math.PI/2;cyl(S,0,-10,23+8.5*Math.sin(t0),23+8.5*Math.sin(t1),6.6*Math.cos(t0),6.6*Math.cos(t1)+0.001,28,DOME);}
+  cyl(S,0,-10,31.4,33.6,1.2,1.1,12,DOME);cyl(S,0,-10,33.6,35,1.3,0.05,12,DOME);
+  for(const sx of [-1,1]){const tx=sx*11.6;cyl(S,tx,0,0,18.5,1.7,1.7,12,BRICK);cyl(S,tx,0,18.5,19,1.9,1.9,12,STONE);cyl(S,tx,0,19,21.4,1.8,0.1,12,DOME);}
+  for(let x=-52;x<=52;x+=4){if(Math.abs(x)<15||Math.abs(Math.abs(x)-36)<7)continue;archPanel(S,x,2,1.5,2.4,0.06,GLASS);archPanel(S,x,8,1.5,2.6,0.06,GLASS);}
   for(const [x,z,w,d,h] of [[-110,-40,30,30,40],[-75,-60,25,25,60],[75,-55,30,25,48],[110,-30,25,40,35],[-120,30,30,30,28],[120,40,35,30,32],[0,-70,50,20,70]])box(S,x-w/2,0,z-d/2,x+w/2,h,z+d/2,C.city,{solid:false,occ:false});
   const rowPts=(ax,az,bx,bz,n)=>{const p=[];for(let i=0;i<=n;i++)p.push([ax+(bx-ax)*i/n,az+(bz-az)*i/n]);return p;};
   const inL=-W+0.35,outL=-W-ARC+0.35,inR=W-0.35,outR=W+ARC-0.35,inF=D+0.35,outF=D+ARC-0.35,nSide=6,nFront=13;
+  const CAFE=[W-0.6,D-0.6,W+ARC+3.2,D+ARC+1.2];const inCafe=(x,z,m=0)=>x>CAFE[0]-m&&x<CAFE[2]+m&&z>CAFE[1]-m&&z<CAFE[3]+m;
   const cp=[];
   for(const p of [...rowPts(inL,0.6,inL,inF,nSide),...rowPts(outL,0.6,outL,outF,nSide),...rowPts(inR,0.6,inR,inF,nSide),...rowPts(outR,0.6,outR,outF,nSide),
-    ...rowPts(inL,inF,inR,inF,nFront).slice(1,-1),...rowPts(outL,outF,outR,outF,nFront).slice(1,-1)])if(!cp.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<0.5))cp.push(p);
-  if(!NOW)for(const [x,z] of cp){box(S,x-0.45,0,z-0.45,x+0.45,0.45,z+0.45,C.colBase);cyl(S,x,z,0.45,4.05,0.3,0.26,12,C.col);
-    occl.push({x0:x-0.28,y0:0.45,z0:z-0.28,x1:x+0.28,y1:4.05,z1:z+0.28});solids.push({x0:x-0.32,y0:0,z0:z-0.32,x1:x+0.32,y1:4.05,z1:z+0.32});
-    box(S,x-0.42,4.05,z-0.42,x+0.42,4.3,z+0.42,C.colBase,{solid:false});piers.push([x,0,z]);}
-  const slab=[[-W-ARC-0.4,0,-W+0.4,D+ARC+0.4],[W-0.4,0,W+ARC+0.4,D+ARC+0.4],[-W-ARC-0.4,D-0.4,W+ARC+0.4,D+ARC+0.4]];
-  if(!NOW)for(const [x0,z0,x1,z1] of slab){box(S,x0,4.3,z0,x1,5.0,z1,C.slab,{solid:false});box(S,x0-0.25,5.0,z0-0.25,x1+0.25,5.35,z1+0.25,C.stone,{solid:false});}
-  if(!NOW)box(S,W-7,0,D-7,W-0.8,4.2,D-0.8,C.cafe);if(!NOW)box(S,W-7.05,0.4,D-5,W-6.95,3.4,D-1.5,C.glass,{solid:false,occ:false});
-  if(!NOW)for(const [a,b] of [[-24,-5],[5,24]])for(let x=a;x<b;x+=3.2)box(S,x,0,3.2,x+2.4,2.3,3.38,C.exh);
-  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
-  if(!NOW)for(let i=0;i<26;i++){let x,z;do{x=(rnd()*2-1)*(W-2.5);z=2+rnd()*(D-4);}while(((x/17)**2+((z-15)/8.5)**2)<1||(x>W-9&&z>D-9)||z<4.5);
-    box(S,x-0.22,0,z-0.22,x+0.22,0.46,z+0.22,C.chair,{occ:false});box(S,x-0.22,0.46,z+0.18,x+0.22,0.9,z+0.24,C.chair,{solid:false,occ:false});}
-  box(S,6,0.3,D+ARC+4,18,3.2,D+ARC+6.6,C.bus);box(S,6,1.4,D+ARC+3.98,18,2.4,D+ARC+6.62,C.busB,{solid:false,occ:false});
+    ...rowPts(inL,inF,inR,inF,nFront).slice(1,-1),...rowPts(outL,outF,outR,outF,nFront).slice(1,-1)])if(!cp.some(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<0.5)&&!inCafe(p[0],p[1],0.5))cp.push(p);
   const bench=(cx,cz,len,alongX,face,occ)=>{const hx=alongX?len/2:0.28,hz=alongX?0.28:len/2;box(S,cx-hx,0,cz-hz,cx+hx,0.45,cz+hz,C.stoneBench,{occ:false});
     for(const off of occ)people.push({x:alongX?cx+off:cx,z:alongX?cz:cz+off,y:0,face});};
-  if(!NOW)for(const sx of [-1,1]){const bx=sx*(W+ARC-1.05),zs=rowPts(0,0.6,0,inF,nSide).map(p=>p[1]);
-    for(let i=0;i<zs.length-1;i++)bench(bx,(zs[i]+zs[i+1])/2,3.4,false,[-sx,0],[[-1],[0.9],[-0.9,0.9],[0.4],[],[-1.2,0.6]][i]||[]);}
+  let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const arms=[[-W-ARC-0.4,-0.4,-W+0.4,D-0.4],[W-0.4,-0.4,W+ARC+0.4,CAFE[1]],[-W-ARC-0.4,D-0.4,CAFE[0],D+ARC+0.4]];
+  if(!NOW){
+    /* Tuscan columns: plinth, base, tapered shaft, echinus, abacus */
+    for(const [x,z] of cp){box(S,x-0.46,0,z-0.46,x+0.46,0.5,z+0.46,BEIGE2);cyl(S,x,z,0.5,0.66,0.4,0.36,16,BEIGE2);cyl(S,x,z,0.66,3.86,0.32,0.27,16,BEIGE);
+      cyl(S,x,z,3.86,4.06,0.27,0.37,16,BEIGE2);box(S,x-0.44,4.06,z-0.44,x+0.44,4.26,z+0.44,BEIGE2,{solid:false});
+      occl.push({x0:x-0.3,y0:0.5,z0:z-0.3,x1:x+0.3,y1:4.06,z1:z+0.3});solids.push({x0:x-0.46,y0:0,z0:z-0.46,x1:x+0.46,y1:4.26,z1:z+0.46});piers.push([x,0,z]);}
+    /* entablature, ceiling, cornice and slate hip roof on each arm */
+    for(const [x0,z0,x1,z1] of arms){box(S,x0,4.26,z0,x1,4.86,z1,CEIL,{solid:false});box(S,x0-0.28,4.86,z0-0.28,x1+0.28,5.14,z1+0.28,BEIGE,{solid:false,occ:false});hipRoof(S,x0,z0,x1,z1,5.14,1.7,SLATE,0.25);}
+    /* brick café closing the front-right corner, glowing glazed doors toward both arms */
+    box(S,CAFE[0],0,CAFE[1],CAFE[2],4.4,CAFE[3],BRICK);box(S,CAFE[0]-0.15,4.4,CAFE[1]-0.15,CAFE[2]+0.15,4.8,CAFE[3]+0.15,STONE,{solid:false});
+    box(S,CAFE[0]-0.02,0.2,D+0.9,CAFE[0],3.2,D+ARC-0.9,GLOW,{solid:false,occ:false});box(S,W+0.6,0.2,CAFE[1]-0.02,W+ARC-0.6,3.2,CAFE[1],GLOW,{solid:false,occ:false});
+    box(S,CAFE[0]+1,0.2,CAFE[3],CAFE[2]-1,3,CAFE[3]+0.02,GLOW,{solid:false,occ:false});
+    /* plaza side: stone ledges between the inner columns (gaps where people walk in); people sit facing into the arcade */
+    const ledge=(a,b,alongX,line,face,occ)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1])-0.95;if(L<1)return;const cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+      if(alongX)box(S,cx-L/2,0,line-0.3,cx+L/2,0.45,line+0.3,STONE,{occ:false});else box(S,line-0.3,0,cz-L/2,line+0.3,0.45,cz+L/2,STONE,{occ:false});
+      for(const o of occ)people.push({x:alongX?cx+o:line+face[0]*0.1,z:alongX?line+face[1]*0.1:cz+o,y:0,face});};
+    const fr=rowPts(inL,inF,inR,inF,nFront);for(let i=0;i<fr.length-1;i++){if(i===3||i===6||i===9)continue;const cx=(fr[i][0]+fr[i+1][0])/2;if(inCafe(cx,inF,1))continue;
+      ledge(fr[i],fr[i+1],true,inF,[0,1],[[0.8],[-1.1],[],[0.4,-1.2],[],[],[],[1.1],[],[-0.3],[0.9],[],[]][i]||[]);}
+    for(const sx of [-1,1]){const zs=rowPts(0,0.6,0,inF,nSide).map(p=>p[1]),line=sx*(W-0.35);
+      for(let i=0;i<zs.length-1;i++){if(i===2)continue;const cz=(zs[i]+zs[i+1])/2;if(inCafe(line,cz,1))continue;ledge([line,zs[i]],[line,zs[i+1]],false,line,[sx,0],(sx<0?[[0.6],[],[],[-0.9],[0.3]]:[[-0.4],[1],[],[],[0.2]])[i]||[]);}}
+    /* outer side: wooden benches, backs to the street, facing the plaza */
+    const ofr=rowPts(outL,outF,outR,outF,nFront);for(let i=0;i<ofr.length-1;i++){const cx=(ofr[i][0]+ofr[i+1][0])/2;if(inCafe(cx,outF,1.5))continue;const z=outF-0.85;woodBench(S,cx,z,2.2,true,-1);
+      for(const o of ([[0.5],[],[-0.6],[0.2],[],[],[0.4],[0.3],[],[-0.4],[0.6],[]][i]||[]))people.push({x:cx+o,z,y:0,face:[0,-1]});}
+    for(const sx of [-1,1]){const zs=rowPts(0,0.6,0,outF,nSide).map(p=>p[1]),x=sx*(W+ARC-0.35)-sx*0.85;
+      for(let i=0;i<zs.length-1;i++){const cz=(zs[i]+zs[i+1])/2;if(inCafe(x,cz,1.5)||cz>D)continue;woodBench(S,x,cz,2.2,false,-sx);
+        for(const o of ((sx<0?[[0.4],[-0.5],[],[0.6],[]]:[[],[0.5],[],[-0.4],[]])[i]||[]))people.push({x,z:cz+o,y:0,face:[-sx,0]});}}
+    /* plaza: bistro tables, exhibition boards in front of the station, a reception desk */
+    for(const [x,z,n] of [[-19,7,3],[-14.5,10.5,2],[-20,14,3],[-11,7,2],[-16,18,2],[14,6,3],[19,10,2],[11,12,2],[18,17,3],[22,22,2],[7,9,2],[-6,6,2]])bistro(S,x,z,n,WOOD,TOP);
+    for(const [a,b] of [[-24,-5],[5,24]])for(let x=a;x<b;x+=3.2){box(S,x,0.6,3.2,x+2.2,2.4,3.3,hex('#F3F1EC'),{solid:false});box(S,x-0.04,0.55,3.18,x+2.24,2.45,3.21,hex('#5B524A'),{solid:false,occ:false});
+      for(const lx of [x+0.2,x+2.0])box(S,lx-0.03,0,3.22,lx+0.03,0.6,3.28,C.dark,{solid:false,occ:false});}
+    box(S,-1.2,0,9.6,1.2,1.05,10.4,hex('#CFC6B6'));
+    /* bus-stop sign and a taxi sign */
+    for(const [x,col] of [[-3,hex('#2F5FA8')],[16,hex('#2F5FA8')]]){cyl(S,x,D+ARC+1.9,0,2.6,0.05,0.05,6,C.dark);box(S,x-0.3,2.2,D+ARC+1.86,x+0.3,2.8,D+ARC+1.94,col,{solid:false,occ:false});}
+  }
+  box(S,6,0.3,D+ARC+4,18,3.2,D+ARC+6.6,C.bus);box(S,6,1.4,D+ARC+3.98,18,2.4,D+ARC+6.62,C.busB,{solid:false,occ:false});
+  box(S,-24,0.3,D+ARC+4.2,-12.5,3.2,D+ARC+6.8,C.bus);box(S,-24,1.4,D+ARC+4.18,-12.5,2.4,D+ARC+6.82,C.busB,{solid:false,occ:false});
   if(NOW){for(const [cx,cz,occ] of [[-18,12,[-0.9,0.8]],[-6,18,[0.5]],[6,12,[-1]],[18,18,[0.2,1.1]],[-12,24,[0]],[12,24,[-0.6]],[-26,8,[0.4]],[26,20,[-0.3]]])bench(cx,cz,3.4,true,[0,1],occ);}
-  else{const xs=rowPts(inL,inF,inR,inF,nFront).map(p=>p[0]);
-    for(let i=0;i<xs.length-1;i++){const cx=(xs[i]+xs[i+1])/2;if(cx>W-8)continue;bench(cx,D+1.05,3.4,true,[0,1],[[0.5],[],[-0.9,0.8],[0],[-1],[],[0.6],[-0.7,1],[0],[],[0.9],[-0.5]][i]||[]);}}
   for(const [x,z] of [[-6,10],[4,19],[12,8],[-15,22],[18,14]])walkers.push([x,0,z]);
   mini2d=[['r',-57,-22,57,0,'#B8735F'],['r',-14,-24,14,1.5,'#A8402D'],['r',-90,D+ARC+2.5,90,D+ARC+16,'#8E8677'],['r',-W,0,W,D,'#EBE1CF'],
-    ...(NOW?[]:[...slab.map(s=>['r',...s,'#D3D3CD']),['r',W-7,D-7,W-0.8,D-0.8,'#B98A4A']]),['t',0,-11,'옛 서울역','#FBFBF9']];
+    ...(NOW?[]:[...arms.map(s=>['r',...s,'#D3D3CD']),['r',...CAFE,'#A9503A']]),['t',0,-11,'옛 서울역','#FBFBF9']];
   return {
     key:'a',eb:'A · 옛 서울역 앞 광장',title:NOW?'광장 걷기':'열주 걷기',
     text:'광장을 걸으며 열주 안에 앉은 사람이 얼마나 보이는지 세어 봐요. 빨간 사람은 지금 내 눈에 드러난 사람이에요.',
-    note:'광장 57 × 28.5m (2H × H, H = 역사 높이 28.5m). 열주 높이 4.5m, 기둥 0.6m, 기둥 사이 4m, 깊이 4m, 받침 45cm. 얼굴을 알아볼 수 있는 거리를 약 25m로 가정하고, 그 안에서 시선이 기둥·건물에 걸리지 않은 머리를 "보임"으로 셉니다. 태양은 도로 쪽 오른편에서 비춘다고 가정했어요(정확한 방위는 확인 필요).',
+    note:'광장 57 × 28.5m (2H × H, H = 역사 높이 28.5m). 열주 높이 4.3m(지붕 제외), 기둥 0.6m, 기둥 사이 약 4.3m, 깊이 4m. 광장 쪽 기둥 사이는 돌 턱, 바깥쪽은 나무 벤치. 얼굴을 알아볼 수 있는 거리를 약 25m로 가정하고, 시선이 기둥·건물에 걸리지 않은 머리를 "보임"으로 셉니다. 태양 방위는 가정이에요.',
     label:NOW?'광장 벤치에 앉은 사람 중 보이는 사람':'열주 안에 앉은 사람 중 보이는 사람',
     bounds:{x0:-40,x1:40,z0:-6,z1:45},aerial:{t:[0,2,14],r:78},
     presets:[['center','광장 가운데',{x:0,z:15,yaw:Math.PI*0.5}],['oblique','역사 앞 비스듬히',{x:-18,z:3.5,yaw:Math.PI*0.8}],
-      ['front','정면으로',{x:-W+6,z:15,yaw:-Math.PI*0.5}],NOW?['bench','광장 벤치',{x:-6.5,z:18.6,yaw:Math.PI,sit:true}]:['bench','열주 안 벤치',{x:-(W+ARC-1.05)+0.4,z:13.2,yaw:Math.PI*0.5,sit:true}],
-      ['bus','정류장',{x:-4,z:D+ARC+1.8,yaw:Math.PI}]],
+      ['front','정면으로',{x:-W+6,z:15,yaw:-Math.PI*0.5}],NOW?['bench','광장 벤치',{x:-6.5,z:18.6,yaw:Math.PI,sit:true}]:['bench','열주 안 벤치',{x:-(W+ARC-1.2),z:8.5,yaw:Math.PI*0.5,sit:true}],
+      ['arcade','열주 안을 따라',{x:-26,z:D+ARC/2,yaw:Math.PI*0.5,pitch:0.02}],['bus','정류장',{x:-4,z:D+ARC+1.8,yaw:Math.PI}]],
     start:'oblique',
-    shadow(add){if(NOW)return;for(const [x0,z0,x1,z1] of slab)add.rect(x0,z0,x1,z1,4.65);for(const [x,z] of cp)add.post(x,z,0.3,4.3);add.rect(W-7,D-7,W-0.8,D-0.8,4.2);}
+    shadow(add){if(NOW)return;for(const [x0,z0,x1,z1] of arms)add.rect(x0,z0,x1,z1,5.5);for(const [x,z] of cp)add.post(x,z,0.32,4.3);add.rect(...CAFE,4.6);}
   };
 }
 
 /* ================= scene B: 서울역 사이 광장 ================= */
 function sceneB(){
-  const HW=7, TOP=5.0, SPR=3.3, NOW=VAR==='now';
+  const HW=7, TOP=5.0, SPR=3.3, NOW=VAR==='now', RC=hex('#C26957'), RCL=hex('#CC7866'), FERN=hex('#5F8A4E'), FERN2=hex('#7A9C5C'), STEP=hex('#C9C6BE'), BEIGE=hex('#DCD0BC');
   flat(S,-200,-200,200,200,0,C.ground);
-  flat(S,-HW,-2,HW,40,0.03,C.pave);
+  flat(S,-HW,-2,HW,40,0.03,NOW?C.pave:BEIGE);
   // corridor facades: red arched walls, dark shops behind, white floors above
   for(const sx of [-1,1]){
     const x=sx*(HW+0.3);
-    if(!NOW)arcWall(S,x,40,x,4,8,SPR,TOP,1.1,0.6,C.red);
+    if(!NOW)arcWall(S,x,40,x,4,8,SPR,TOP,1.1,0.6,RC);
     box(S,sx*(HW+0.6),0,4,sx*(HW+2.6),4.6,40,C.dark,{occ:true});
     box(S,sx*(HW+0.6),TOP,2,sx*(HW+2.6),TOP+0.3,40,C.concTop,{solid:false,occ:false});
     for(let z=2.5;z<=40;z+=2.4)box(S,sx*(HW+0.65),TOP+0.3,z-0.03,sx*(HW+0.7),TOP+1.35,z+0.03,C.rail,{solid:false,occ:false});
@@ -385,15 +452,16 @@ function sceneB(){
   }
   // atrium: ring of round arches around the planter
   if(!NOW){const cx=0,cz=10,RR=5.2,n=8;const pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.PI/n;pts.push([cx+RR*Math.cos(a),cz+RR*Math.sin(a)]);}
-    for(let i=0;i<n;i++){const [x,z]=pts[i];cyl(S,x,z,0,TOP,0.5,0.5,8,C.red);occl.push({x0:x-0.42,x1:x+0.42,z0:z-0.42,z1:z+0.42,y0:0,y1:TOP});solids.push({x0:x-0.5,x1:x+0.5,z0:z-0.5,z1:z+0.5,y0:0,y1:TOP});piers.push([x,0,z]);
-      const [x2,z2]=pts[(i+1)%n];arcWall(S,x,z,x2,z2,1,SPR,TOP,0,0.5,C.red);}
-    cyl(S,cx,cz,0,0.6,3.6,3.6,32,C.redLight);cyl(S,cx,cz,0.6,0.62,3.4,3.4,32,C.green);solids.push({x0:-3.4,x1:3.4,z0:cz-3.4,z1:cz+3.4,y0:0,y1:0.6});
-    tree(S,-1.2,cz-0.8,0.6,1.15);tree(S,1.3,cz+0.6,0.6,1.0);tree(S,0.2,cz+1.9,0.6,0.9);
+    for(let i=0;i<n;i++){const [x,z]=pts[i];cyl(S,x,z,0,TOP,0.5,0.5,8,RC);occl.push({x0:x-0.42,x1:x+0.42,z0:z-0.42,z1:z+0.42,y0:0,y1:TOP});solids.push({x0:x-0.5,x1:x+0.5,z0:z-0.5,z1:z+0.5,y0:0,y1:TOP});piers.push([x,0,z]);
+      const [x2,z2]=pts[(i+1)%n];arcWall(S,x,z,x2,z2,1,SPR,TOP,0,0.5,RC);}
+    cyl(S,cx,cz,0,0.6,3.6,3.6,40,RCL);cyl(S,cx,cz,0.6,0.62,3.35,3.35,40,hex('#6E8F52'));solids.push({x0:-3.4,x1:3.4,z0:cz-3.4,z1:cz+3.4,y0:0,y1:0.6});
+    for(let i=0;i<26;i++){const a=i*2.4,r=0.8+((i*37)%23)/23*2.3;fern(S,cx+r*Math.cos(a),cz+r*Math.sin(a),0.6,0.45+((i*13)%7)/14);}
+    slimTree(S,-1.2,cz-0.8,0.6,6.2);slimTree(S,1.4,cz+0.5,0.6,5.4);slimTree(S,0.1,cz+1.9,0.6,4.6);
   }
   // corridor furniture: red benches along the left arcade, cafe tables on the right, exhibition cases
   if(!NOW)for(const z of [21,27,33]){box(S,-HW+0.3,0,z-1.2,-HW+0.85,0.45,z+1.2,C.chair,{occ:false});box(S,-HW+0.3,0.45,z-1.2,-HW+0.45,0.95,z+1.2,C.chair,{solid:false,occ:false});}
   if(!NOW)people.push({x:-HW+0.6,z:21.4,y:0,face:[1,0]},{x:-HW+0.6,z:33,y:0,face:[1,0]});
-  if(!NOW)for(const [x,z] of [[4.3,22],[4.6,27.5],[4.2,33]]){cyl(S,x,z,0,0.75,0.4,0.4,10,C.timber);solids.push({x0:x-0.4,x1:x+0.4,z0:z-0.4,z1:z+0.4,y0:0,y1:0.75});}
+  if(!NOW)for(const [x,z] of [[4.4,22],[4.6,27.5],[4.3,33]])bistro(S,x,z,3,hex('#6A3E26'),hex('#7A4A2C'));
   if(!NOW)people.push({x:5.1,z:22.2,y:0,face:[-1,0]},{x:5.3,z:27.2,y:0,face:[-1,0]},{x:3.5,z:33.4,y:0,face:[1,0]});
   if(!NOW)for(const [x,z] of [[-2.5,24],[2,30.5]]){box(S,x-0.5,0,z-0.5,x+0.5,0.9,z+0.5,C.stone);box(S,x-0.48,0.9,z-0.48,x+0.48,1.75,z+0.48,C.glassB,{solid:false,occ:false});}
   // cloister: outer walls, round-arched arcade on four sides, timber slat roof, benches inside, ordered garden
@@ -404,26 +472,32 @@ function sceneB(){
     bn(-X+0.05,-18,-X+0.6,-13,[1,0],[[-X+0.35,-16.5]]);bn(X-0.6,-10,X-0.05,-5,[-1,0],[[X-0.35,-7.5],[X-0.35,-6]]);bn(-HW+0.05,20,-HW+0.6,25,[1,0],[[-HW+0.35,22.5]]);
     bn(HW-0.6,28,HW-0.05,33,[-1,0],[[HW-0.35,30]]);bn(-4,Zb+0.05,4,Zb+0.6,[0,1],[[-1.5,Zb+0.35],[1.2,Zb+0.35]]);}
   else{
-  box(S,-X-0.3,0,Zb-0.3,X+0.3,TOP,Zb,C.red);
-  box(S,-X-0.3,0,Zb,-X,TOP,Zf,C.red);box(S,X,0,Zb,X+0.3,TOP,Zf,C.red);
-  box(S,-X,0,Zf,-2.2,TOP,Zf+0.3,C.red);box(S,2.2,0,Zf,X,TOP,Zf+0.3,C.red);
-  box(S,-HW-0.6,0,Zf+0.3,-2.2,TOP,4,C.red);box(S,2.2,0,Zf+0.3,HW+0.6,TOP,4,C.red);
-  arcWall(S,-xi,zb,-xi,zf,5,SPR,TOP,0.9,0.5,C.red);arcWall(S,xi,zf,xi,zb,5,SPR,TOP,0.9,0.5,C.red);
-  arcWall(S,-xi,zf,xi,zf,5,SPR,TOP,0.9,0.5,C.red);arcWall(S,xi,zb,-xi,zb,5,SPR,TOP,0.9,0.5,C.red);
+  box(S,-X-0.3,0,Zb-0.3,X+0.3,TOP,Zb,RC);
+  box(S,-X-0.3,0,Zb,-X,TOP,Zf,RC);box(S,X,0,Zb,X+0.3,TOP,Zf,RC);
+  box(S,-X,0,Zf,-2.2,TOP,Zf+0.3,RC);box(S,2.2,0,Zf,X,TOP,Zf+0.3,RC);
+  box(S,-HW-0.6,0,Zf+0.3,-2.2,TOP,4,RC);box(S,2.2,0,Zf+0.3,HW+0.6,TOP,4,RC);
+  arcWall(S,-xi,zb,-xi,zf,5,SPR,TOP,0.9,0.5,RC);arcWall(S,xi,zf,xi,zb,5,SPR,TOP,0.9,0.5,RC);
+  arcWall(S,-xi,zf,xi,zf,5,SPR,TOP,0.9,0.5,RC);arcWall(S,xi,zb,-xi,zb,5,SPR,TOP,0.9,0.5,RC);
   const slat=(x0,z0,x1,z1,alongX)=>{if(alongX){for(let z=Math.min(z0,z1)+0.2;z<Math.max(z0,z1);z+=0.5)box(S,x0,TOP,z-0.06,x1,TOP+0.14,z+0.06,C.timber,{solid:false,occ:false});}
     else{for(let x=Math.min(x0,x1)+0.2;x<Math.max(x0,x1);x+=0.5)box(S,x-0.06,TOP,z0,x+0.06,TOP+0.14,z1,C.timber,{solid:false,occ:false});}};
   slat(-X,Zb,-xi,Zf,true);slat(xi,Zb,X,Zf,true);slat(-X,zf,X,Zf,false);slat(-X,Zb,X,zb,false);
-  flat(S,-X,Zb,X,Zf,0.035,C.arcFloor);flat(S,-xi,zb,xi,zf,0.04,C.gravel);
+  flat(S,-X,Zb,X,Zf,0.035,hex('#D8CFC1'));flat(S,-xi,zb,xi,zf,0.04,hex('#D2CBBE'));
+  for(let z=zb+0.5;z<zf-0.3;z+=0.85)box(S,-0.8,0.04,z,0.8,0.07,z+0.5,STEP,{solid:false,occ:false});
+  /* side arcades become alcoves: a wall at every pier, a cushioned bench at the back of each */
+  const bays=[];for(let k=0;k<=5;k++)bays.push(zb+0.45+k*((zf-zb-0.9)/5));
+  for(const sx of [-1,1]){for(const z of bays)box(S,Math.min(sx*xi,sx*X),0,z-0.25,Math.max(sx*xi,sx*X),TOP,z+0.25,RC);
+    for(let k=0;k<5;k++){const z0=bays[k]+0.3,z1=bays[k+1]-0.3,bx0=sx>0?X-0.75:-X,bx1=sx>0?X:-X+0.75;
+      box(S,bx0,0,z0,bx1,0.42,z1,hex('#D7D2C8'),{occ:false});box(S,bx0+0.05,0.42,z0+0.05,bx1-0.05,0.52,z1-0.05,hex('#C9B48E'),{solid:false,occ:false});
+      for(const zz of [z0+0.5,(z0+z1)/2,z1-0.5])box(S,sx>0?X-0.22:-X+0.06,0.5,zz-0.3,sx>0?X-0.06:-X+0.22,0.95,zz+0.3,hex('#C2AC86'),{solid:false,occ:false});
+      const occ=[[0.4],[],[-0.6],[0.2],[]][(k+(sx>0?2:0))%5];for(const o of occ)people.push({x:sx*(X-0.42),z:(z0+z1)/2+o,y:0,face:[-sx,0]});}}
   const bedC=hex('#A9B88F');
   for(const [x0,x1] of [[-xi+1.3,-1.1],[1.1,xi-1.3]])for(const [z0,z1] of [[zb+1.3,(zb+zf)/2-1.1],[(zb+zf)/2+1.1,zf-1.3]]){
-    box(S,x0,0,z0,x1,0.4,z1,C.redLight);flat(S,x0+0.15,z0+0.15,x1-0.15,z1-0.15,0.62,bedC);
-    for(let x=x0+0.7;x<x1-0.4;x+=1.1)for(let z=z0+0.7;z<z1-0.4;z+=1.1)cyl(S,x,z,0.4,0.95,0.42,0.3,6,(Math.round(x+z)%2)?C.green:C.green2);
-    tree(S,(x0+x1)/2,(z0+z1)/2,0.4,0.85);}
+    box(S,x0,0,z0,x1,0.45,z1,RCL);flat(S,x0+0.15,z0+0.15,x1-0.15,z1-0.15,0.42,hex('#6C5A48'));
+    for(let x=x0+0.55;x<x1-0.3;x+=0.9)for(let z=z0+0.55;z<z1-0.3;z+=0.9)fern(S,x+((x*7+z*3)%0.3),z,0.42,0.5+Math.abs(Math.sin(x*3+z))*0.35);
+    if((x0<0)!==(z0<-12))slimTree(S,(x0+x1)/2+0.6,(z0+z1)/2,0.42,3.6);}
   // benches against the back walls, inside the arcade
   const bench=(x0,z0,x1,z1,face,occ)=>{box(S,x0,0,z0,x1,0.45,z1,C.conc,{occ:false});box(S,x0,0.45,z0,x1,0.55,z1,C.cushion,{solid:false,occ:false});
     for(const [x,z] of occ)people.push({x,z,y:0,face});};
-  bench(-X+0.05,-22,-X+0.6,-15,[1,0],[[-X+0.35,-20.5],[-X+0.35,-16.2]]);bench(-X+0.05,-11,-X+0.6,-3,[1,0],[[-X+0.35,-8.8]]);
-  bench(X-0.6,-22,X-0.05,-15,[-1,0],[[X-0.35,-18.6]]);bench(X-0.6,-11,X-0.05,-3,[-1,0],[[X-0.35,-9.5],[X-0.35,-4.8]]);
   bench(-9,Zb+0.05,-3,Zb+0.6,[0,1],[[-7.6,Zb+0.35],[-4.4,Zb+0.35]]);bench(3,Zb+0.05,9,Zb+0.6,[0,1],[[6,Zb+0.35]]);
   bench(-10.5,Zf-0.6,-4,Zf-0.05,[0,-1],[[-8,Zf-0.35]]);bench(4,Zf-0.6,10.5,Zf-0.05,[0,-1],[[6.5,Zf-0.35],[9.2,Zf-0.35]]);
   }
@@ -437,62 +511,84 @@ function sceneB(){
     label:'벤치에 앉은 사람 중 보이는 사람',
     bounds:{x0:-24,x1:24,z0:-30,z1:42},aerial:{t:[0,1,4],r:58,k:1.7},
     presets:[['entry','통로 입구',{x:0,z:38,yaw:0}],['atrium','아트리움 옆',{x:-4.6,z:17.5,yaw:0.55}],
-      ['garden','정원 가운데',{x:0,z:-12.5,yaw:Math.PI*0.5}],['walkway','회랑 걷기',{x:-11.4,z:-1,yaw:0}],NOW?['bench','벽 쪽 벤치',{x:-X+1.0,z:-15.2,yaw:Math.PI*0.5,sit:true}]:['bench','회랑 벤치',{x:-X+1.0,z:-18.4,yaw:Math.PI*0.5,sit:true}]],
+      ['garden','정원 가운데',{x:0,z:-12.5,yaw:Math.PI*0.5}],['walkway','정원 길',{x:0,z:-1,yaw:0}],NOW?['bench','벽 쪽 벤치',{x:-X+1.0,z:-15.2,yaw:Math.PI*0.5,sit:true}]:['bench','회랑 벽감',{x:-X+0.45,z:-16.4,yaw:Math.PI*0.5,sit:true}]],
     start:'entry'
   };
 }
 
-/* ================= scene C: 서울역 앞 광장 (곡선 단 + 세로 핀 + 포셰) ================= */
+/* ================= scene C: 서울역 앞 광장 (최종 이미지 기준) =================
+   왼쪽: 곧은 계단 + 에스컬레이터 두 대 / 가운데: 곡선 두 단(세로 핀 + 포셰), 가운데 계단 하나, 붉은 벽돌 원
+   오른쪽: 지하철 유리 돔과 역 앞마당으로 오르는 경사로 / 역 앞마당: 스타벅스 앞 계단식 쉼터와 큰 나무 */
 function sceneC(){
   if(VAR==='now')return sceneCnow();
-  const CX=0, CZ=30, R0=9, R1=15, R2=21, H1=2.7, H2=5.4, ST=0.135, TR=0.3;
-  const STP=Math.PI/120;                       // angular step (1.5°)
-  const AIS=[Math.PI/2-36*STP, Math.PI/2, Math.PI/2+36*STP], AH=4*STP;   // three fan-shaped aisle stairs
+  const CX=5, CZ=30, R0=7, R1=11.5, R2=16, H1=2.7, H2=5.4, AW=1.3, ST=0.15, TR=0.25;
+  const STP=Math.PI/120;
   const P=(r,t,y)=>[CX+r*Math.cos(t),y,CZ-r*Math.sin(t)];
   const NI=t=>[-Math.cos(t),0,Math.sin(t)], ET=t=>[-Math.sin(t),-Math.cos(t)];
-  const inAisle=(t,pad=0)=>AIS.some(a=>Math.abs(t-a)<AH+pad-1e-9);
+  const inAisle=(t,r,pad=0)=>Math.abs(r*Math.cos(t))<AW+pad&&t>0.3&&t<Math.PI-0.3;
   const segBox=(r0,r1,a,b,y0,y1)=>{const q=[P(r0,a,0),P(r0,b,0),P(r1,a,0),P(r1,b,0)];
     return {x0:Math.min(...q.map(v=>v[0])),x1:Math.max(...q.map(v=>v[0])),z0:Math.min(...q.map(v=>v[2])),z1:Math.max(...q.map(v=>v[2])),y0,y1};};
-  const CORE=hex('#CFCFCA'), FIN=hex('#EDEDE8'), BENCH=hex('#A29E96'), GREEN=hex('#86A06F');
+  const CORE=hex('#D6D4CE'), FIN=hex('#ECEBE6'), BENCH=hex('#A9A49B'), GRASS=hex('#C8AE76'), GRASS2=hex('#B39A62'), SOIL=hex('#7E6E58'),
+    CONC=hex('#E2E0DA'), PAVE=hex('#DCD9D2'), METAL=hex('#8C9196'), GLASS=hex('#A9BEC6'), SB=hex('#4F6A72'), WHITE=hex('#F1F0EC');
+  const SBX=44, SBZ=0;   // Starbucks court centre
 
-  // street, forecourt platform (5.4m), station
+  /* street, sidewalk, station */
   flat(S,-200,-200,200,200,0,C.ground);
-  flat(S,-60,30,60,37,0.02,C.walk);flat(S,-90,37,90,51,0.03,C.road);
-  for(let x=-86;x<90;x+=8)flat(S,x,43.8,x+4,44.1,0.035,hex('#EFEFEC'));
-  const zEdge=x=>Math.abs(x)<R2?CZ-Math.sqrt(R2*R2-x*x):CZ;
-  box(S,-46,0,-22,-R2,H2,CZ,C.concTop,{solid:false,occ:false});box(S,R2,0,-22,60,H2,CZ,C.concTop,{solid:false,occ:false});
-  box(S,-R2,0,-22,R2,H2,CZ-R2,C.concTop,{solid:false,occ:false});
-  for(let x=-R2;x<R2-1e-6;x+=0.5)box(S,x,0,CZ-R2,x+0.5,H2-0.01,Math.max(zEdge(x),zEdge(x+0.5)),C.concTop,{solid:false,occ:false});
+  flat(S,-60,30,90,37,0.02,PAVE);flat(S,-90,37,90,51,0.03,C.road);for(let x=-86;x<90;x+=8)flat(S,x,43.8,x+4,44.1,0.035,hex('#EFEFEC'));
   box(S,-46,5.4,-50,30,30,-22,C.glassB);box(S,-24,5.4,-22.2,6,26,-22,hex('#C9D6DB'),{solid:false,occ:false});
-  box(S,30,5.4,-50,58,26,-14,C.white);
-  for(let y=9;y<28;y+=3.5)box(S,30-0.02,y,-48,30,y+1.5,-14,C.glassB,{solid:false,occ:false});
+  for(let x=-44;x<30;x+=3)box(S,x,5.4,-22.25,x+0.12,30,-22.15,WHITE,{solid:false,occ:false});
+  box(S,30,5.4,-50,58,26,-14,C.white);for(let y=12;y<25;y+=3.5)box(S,30-0.02,y,-48,30,y+1.5,-14,C.glassB,{solid:false,occ:false});
 
-  // round floor: pale granite + red brick (old Seoul Station) with a granite ring inside
-  for(let i=0;i<48;i++){const a=i/48*Math.PI,b=(i+1)/48*Math.PI;tri(S,[CX,0.03,CZ],P(R0,a,0.03),P(R0,b,0.03),[0,1,0],C.pave);}
-  const disc=(cx,cz,r,y,col)=>{for(let i=0;i<36;i++){const a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;tri(S,[cx,y,cz],[cx+r*Math.cos(a),y,cz+r*Math.sin(a)],[cx+r*Math.cos(b),y,cz+r*Math.sin(b)],[0,1,0],col);}};
-  const ring=(r0,r1,y,col,t0=0,t1=Math.PI,n=64)=>{for(let i=0;i<n;i++){const a=t0+(t1-t0)*i/n,b=t0+(t1-t0)*(i+1)/n;quad(S,P(r0,a,y),P(r1,a,y),P(r1,b,y),P(r0,b,y),[0,1,0],col);}};
-  disc(CX,CZ,7.4,0.045,C.brick);
-  for(let i=0;i<48;i++){const a=i/48*Math.PI*2,b=(i+1)/48*Math.PI*2,r0=1.6,r1=2.3;quad(S,[CX+r0*Math.cos(a),0.06,CZ+r0*Math.sin(a)],[CX+r1*Math.cos(a),0.06,CZ+r1*Math.sin(a)],[CX+r1*Math.cos(b),0.06,CZ+r1*Math.sin(b)],[CX+r0*Math.cos(b),0.06,CZ+r0*Math.sin(b)],[0,1,0],C.pave);}
+  /* forecourt platform (+5.4) pieces around the stairs, the tiers and the street-level corner on the right */
+  box(S,-46,0,-22,-25,H2,28,CONC,{solid:false,occ:false});flat(S,-45.5,-21,-25.4,27.6,H2+0.02,hex('#8E9A6A'));
+  for(const [x,z] of [[-40,20],[-33,24],[-36,10],[-29,18]])blobTree(S,x,z,H2,5.5);
+  box(S,-25,0,-22,-11,H2,16.2,CONC,{solid:false,occ:false});
+  box(S,CX-R2,0,-22,60,H2,CZ-R2,CONC,{solid:false,occ:false});
+  const zEdge=x=>Math.abs(x-CX)<R2?CZ-Math.sqrt(R2*R2-(x-CX)**2):CZ;
+  for(let x=CX-R2;x<CX+R2-1e-6;x+=0.5)box(S,x,0,CZ-R2,x+0.5,H2-0.01,Math.max(zEdge(x),zEdge(x+0.5)),CONC,{solid:false,occ:false});
+  box(S,-11.5,0,16.2,CX-R2,H2,CZ,CORE);                                   // wall between escalators and tiers
+  box(S,CX+R2,0,CZ-R2,CX+R2+0.3,H2,CZ,CORE);                              // retaining wall at the right end
+  flat(S,CX+R2,CZ-R2,90,CZ,0.03,PAVE);
 
-  // tier tops with flush planting
-  const topRing=(r0,r1,y,col)=>{const N=120;for(let i=0;i<N;i++){const a=i*STP,b=a+STP,m=a+STP/2;if(inAisle(m))continue;quad(S,P(r0,a,y),P(r1,a,y),P(r1,b,y),P(r0,b,y),[0,1,0],col);}};
-  topRing(R0,R1,H1,C.concTop);topRing(R1,R2,H2,C.concTop);
-  topRing(R0+0.1,R0+1.3,H1+0.012,GREEN);topRing(R1-1.5,R1-0.45,H1+0.012,GREEN);
-  topRing(R1+0.1,R1+1.3,H2+0.012,GREEN);topRing(R2-1.5,R2-0.1,H2+0.012,GREEN);
+  /* left: straight stair in three flights with landings, two escalators */
+  const flight=(z0,y0)=>{for(let i=0;i<12;i++){const z1=z0-i*0.3;box(S,-25,0,z1-0.3,-15.5,y0+(i+1)*ST,z1,CONC,{solid:false});}};
+  flight(30,0);box(S,-25,0,24.9,-15.5,1.8,26.4,CONC,{solid:false});flight(24.9,1.8);box(S,-25,0,19.8,-15.5,3.6,21.3,CONC,{solid:false});flight(19.8,3.6);
+  const stairH=z=>{if(z>=30)return 0;if(z>26.4)return Math.min(1.8,Math.ceil((30-z)/0.3-1e-6)*ST);if(z>24.9)return 1.8;if(z>21.3)return Math.min(3.6,1.8+Math.ceil((24.9-z)/0.3-1e-6)*ST);if(z>19.8)return 3.6;if(z>16.2)return Math.min(H2,3.6+Math.ceil((19.8-z)/0.3-1e-6)*ST);return H2;};
+  for(const x of [-24.8,-21.8,-18.7,-15.7])for(let z=29.7;z>16.4;z-=0.6){const h=stairH(z);box(S,x-0.03,h,z-0.03,x+0.03,h+0.95,z+0.03,METAL,{solid:false,occ:false});box(S,x-0.04,h+0.92,z-0.32,x+0.04,h+0.98,z+0.3,METAL,{solid:false,occ:false});}
+  const escH=z=>z>=29?0:z<=19.6?H2:H2*(29-z)/9.4;
+  for(const [x0,x1] of [[-15.4,-13.6],[-13.4,-11.6]]){
+    box(S,x0-0.05,0,16.2,x1+0.05,0.0001+H2,16.4,CORE,{solid:false});
+    for(let z=29.8;z>16.4;z-=0.4){const h=escH(z);box(S,x0+0.15,Math.max(0,h-0.4),z-0.4,x1-0.15,h,z,C.dark,{solid:false,occ:false});}
+    for(const sx of [x0,x1])for(let z=29.6;z>16.6;z-=0.8){const h=escH(z);box(S,sx-0.06,h,z-0.8,sx+0.06,h+1.0,z,GLASS,{solid:false,occ:false});box(S,sx-0.08,h+1.0,z-0.8,sx+0.08,h+1.08,z,C.dark,{solid:false,occ:false});}
+    for(let z=29.5;z>17;z-=0.5){const h=escH(z);box(S,x0,0,z-0.5,x1,Math.max(0.01,h-0.4),z,METAL,{solid:false,occ:false});}}
 
-  // niche layout: sizes 1.05 / 1.4 / 2.0 m inside the same wall
+  /* round floor with the red brick circle (old Seoul Station) and a pale inner ring */
+  for(let i=0;i<48;i++){const a=i/48*Math.PI,b=(i+1)/48*Math.PI;tri(S,[CX,0.03,CZ],P(R0,a,0.03),P(R0,b,0.03),[0,1,0],PAVE);}
+  const disc=(cx,cz,r,y,col)=>{for(let i=0;i<48;i++){const a=i/48*Math.PI*2,b=(i+1)/48*Math.PI*2;tri(S,[cx,y,cz],[cx+r*Math.cos(a),y,cz+r*Math.sin(a)],[cx+r*Math.cos(b),y,cz+r*Math.sin(b)],[0,1,0],col);}};
+  disc(CX,CZ+1.2,6.4,0.045,hex('#B0533F'));
+  for(let i=0;i<48;i++){const a=i/48*Math.PI*2,b=(i+1)/48*Math.PI*2,r0=1.3,r1=1.9;quad(S,[CX+r0*Math.cos(a),0.06,CZ+1.2+r0*Math.sin(a)],[CX+r1*Math.cos(a),0.06,CZ+1.2+r1*Math.sin(a)],[CX+r1*Math.cos(b),0.06,CZ+1.2+r1*Math.sin(b)],[CX+r0*Math.cos(b),0.06,CZ+1.2+r0*Math.sin(b)],[0,1,0],WHITE);}
+
+  /* tier tops; grass planters along the front and back of each tier */
+  const topRing=(r0,r1,y,col)=>{const N=120;for(let i=0;i<N;i++){const a=i*STP,b=a+STP,m=a+STP/2;if(inAisle(m,(r0+r1)/2,0.05))continue;quad(S,P(r0,a,y),P(r1,a,y),P(r1,b,y),P(r0,b,y),[0,1,0],col);}};
+  topRing(R0,R1,H1,CONC);topRing(R1,R2,H2,CONC);
+  const planter=(r0,r1,y,gh=1)=>{const N=120;for(let i=0;i<N;i++){const a=i*STP,b=a+STP,m=a+STP/2;if(inAisle(m,(r0+r1)/2,0.4))continue;
+      quad(S,P(r0,a,y+0.35),P(r1,a,y+0.35),P(r1,b,y+0.35),P(r0,b,y+0.35),[0,1,0],SOIL);quad(S,P(r0,a,y),P(r0,b,y),P(r0,b,y+0.35),P(r0,a,y+0.35),NI(m),CONC);
+      if(i%2===0){const t=m,rr=(r0+r1)/2+((i*7)%5-2)*0.12,p=P(rr,t,y+0.35);grassTuft(S,p[0],p[2],p[1],gh*(0.5+((i*11)%5)*0.08),i%3?GRASS:GRASS2);}}};
+  planter(R0+0.05,R0+1.25,H1,0.7);planter(R1+0.05,R1+1.25,H2);planter(R2-1.0,R2-0.1,H2);
+
+  /* niches: openings of 1.05 / 1.4 / 2.0 m in the same finned wall */
   const NW={1:1.05,2:1.4,3:2.0}, REC=0.6, NH=2.0;
-  function layout(R,off){const out=[],sz=[1,2,1,3,1,2,1,1,3,2],gp=[2.2,1.4,2.9,1.7,2.5,1.3];let s=1.2+off,k=0;
-    while(true){const n=sz[k%sz.length],w0=NW[n],sc=s+w0/2;if(sc+w0/2>Math.PI*R-1.0)break;
+  function layout(R,off){const out=[],sz=[1,2,1,3,1,2,1,1,3,2],gp=[2.2,1.4,2.9,1.7,2.5,1.3];let s=1.0+off,k=0;
+    while(true){const n=sz[k%sz.length],w0=NW[n],sc=s+w0/2;if(sc+w0/2>Math.PI*R-0.8)break;
       const ns=Math.max(1,Math.round(w0/(R*STP))),i0=Math.round((sc/R-ns*STP/2)/STP),a0=i0*STP,a1=a0+ns*STP,t=(a0+a1)/2,w=ns*STP*R;
-      if(!AIS.some(a=>Math.abs(t-a)*R<AH*R+w/2+0.6)&&a0>0&&a1<Math.PI)out.push({t,w,n,a0,a1});
+      if(Math.abs(R*Math.cos(t))>AW+w/2+0.6&&a0>0&&a1<Math.PI)out.push({t,w,n,a0,a1});
       s+=w0+gp[k%gp.length];k++;}
     return out;}
   const frameAt=(R,t,w)=>{const p=P(R,t,0),e=ET(t);return wframe(p[0]-e[0]*w/2,p[2]-e[1]*w/2,p[0]+e[0]*w/2,p[2]+e[1]*w/2);};
   function wall(R,y0,y1,NL){
     const FW=0.12,FP=0.46,FD=0.35,N=120;
     const inNiche=t=>NL.find(q=>t>q.a0&&t<q.a1);
-    for(let i=0;i<N;i++){const a=i*STP,b=a+STP,m=a+STP/2;if(inAisle(m))continue;const q=inNiche(m);
+    for(let i=0;i<N;i++){const a=i*STP,b=a+STP,m=a+STP/2;if(inAisle(m,R))continue;const q=inNiche(m);
       if(!q){quad(S,P(R,a,y0),P(R,b,y0),P(R,b,y1),P(R,a,y1),NI(m),CORE);occl.push(segBox(R,R+0.4,a,b,y0,y1));}
       else{quad(S,P(R,a,y0+NH),P(R,b,y0+NH),P(R,b,y1),P(R,a,y1),NI(m),CORE);
         quad(S,P(R+REC,a,y0),P(R+REC,b,y0),P(R+REC,b,y0+NH),P(R+REC,a,y0+NH),NI(m),CORE);
@@ -503,62 +599,97 @@ function sceneC(){
         quad(S,P(R,t,y0),P(R+REC,t,y0),P(R+REC,t,y0+NH),P(R,t,y0+NH),n,CORE);
         occl.push(segBox(R,R+REC,t-0.06/R,t+0.06/R,y0,y0+NH));}
       const F=frameAt(R,q.t,q.w);
-      obox(S,F,0,q.w,y0,y0+0.02,0,REC,C.pave,{solid:false,occ:false});                       // niche floor
-      obox(S,F,0.05,q.w-0.05,y0,y0+0.45,REC-0.45,REC,BENCH,{solid:false,occ:false});         // bench
+      obox(S,F,0,q.w,y0,y0+0.02,0,REC,PAVE,{solid:false,occ:false});
+      obox(S,F,0.05,q.w-0.05,y0,y0+0.45,REC-0.45,REC,BENCH,{solid:false,occ:false});
       const offs=q.n===1?[0]:q.n===2?[-0.34,0.34]:[-0.65,0,0.65],rp=R+REC-0.18;
-      for(const o of offs){const tt=q.t+o/rp,pp=P(rp,tt,y0);people.push({x:pp[0],z:pp[2],y:y0,face:[-Math.cos(tt),Math.sin(tt)]});}
+      for(const o of offs){if(((q.t*97+o*13)%3)<1.1)continue;const tt=q.t+o/rp,pp=P(rp,tt,y0);people.push({x:pp[0],z:pp[2],y:y0,face:[-Math.cos(tt),Math.sin(tt)]});}
     }
     const nF=Math.floor(Math.PI*R/FP);
-    for(let k=0;k<=nF;k++){const t=(k+0.5)*FP/R;if(t<0.01||t>Math.PI-0.01)continue;if(inAisle(t,FW/R*2))continue;if(NL.some(q=>Math.abs(t-q.t)*R<q.w/2+0.12))continue;
+    for(let k=0;k<=nF;k++){const t=(k+0.5)*FP/R;if(t<0.01||t>Math.PI-0.01)continue;if(inAisle(t,R,FW))continue;if(NL.some(q=>Math.abs(t-q.t)*R<q.w/2+0.12))continue;
       obox(S,frameAt(R,t,FW),0,FW,y0,y1,-FD,0,FIN,{solid:false});}
   }
-  wall(R0,0,H1,layout(R0,0));
-  wall(R1,H1,H2,layout(R1,0.6));
+  const NL0=layout(R0,0),NL1=layout(R1,0.5);
+  wall(R0,0,H1,NL0);wall(R1,H1,H2,NL1);
 
-  // fan-shaped aisle stairs, 40 risers of 13.5cm from the floor (0) to the forecourt (5.4m)
-  for(const a0 of AIS){const aL=a0-AH,aR=a0+AH;
-    for(let i=0;i<40;i++){const r0=R0+i*TR,r1=r0+TR,h=(i+1)*ST,hp=i*ST,top=r1<=R1+1e-6?H1:H2;
-      quad(S,P(r0,aL,h),P(r1,aL,h),P(r1,aR,h),P(r0,aR,h),[0,1,0],C.concTop);
-      quad(S,P(r0,aL,hp),P(r0,aR,hp),P(r0,aR,h),P(r0,aL,h),NI(a0),CORE);
-      if(top>h+1e-3){
-        quad(S,P(r0,aR,h),P(r1,aR,h),P(r1,aR,top),P(r0,aR,top),[Math.sin(aR),0,Math.cos(aR)],CORE);
-        quad(S,P(r0,aL,h),P(r1,aL,h),P(r1,aL,top),P(r0,aL,top),[-Math.sin(aL),0,-Math.cos(aL)],CORE);}}}
-  // street-facing end faces of the two tiers
+  /* one straight stair through the middle of both tiers */
+  {const zA=CZ-R0;for(let i=0;i<36;i++){const z1=zA-i*TR,z0=z1-TR,h=(i+1)*ST,top=CZ-z0<R1+1e-6?H1:H2;
+      box(S,CX-AW,0,z0,CX+AW,h,z1,CONC,{solid:false});
+      if(top>h+1e-3)for(const sx of [-1,1])quad(S,[CX+sx*AW,h,z0],[CX+sx*AW,h,z1],[CX+sx*AW,top,z1],[CX+sx*AW,top,z0],[-sx,0,0],CORE);}
+    for(const sx of [-1,1])for(let i=0;i<36;i+=3){const z1=zA-i*TR,h=(i+1)*ST;box(S,CX+sx*(AW-0.08)-0.03,h,z1-0.75,CX+sx*(AW-0.08)+0.03,h+0.9,z1,METAL,{solid:false,occ:false});}}
+  /* street-facing end faces of the two tiers */
   for(const sg of [1,-1]){
     quad(S,[CX+sg*R0,0,CZ],[CX+sg*R1,0,CZ],[CX+sg*R1,H1,CZ],[CX+sg*R0,H1,CZ],[0,0,1],CORE);
     quad(S,[CX+sg*R1,0,CZ],[CX+sg*R2,0,CZ],[CX+sg*R2,H2,CZ],[CX+sg*R1,H2,CZ],[0,0,1],CORE);}
 
-  // café forecourt in front of the annex: identical tables and parasols (nobody's spending shows)
-  for(let k=0;k<4;k++){const x=34+k*5,z=-8,y=H2;
-    cyl(S,x,z,y,y+0.75,0.06,0.06,6,C.dark);cyl(S,x,z,y+0.72,y+0.78,0.55,0.55,12,C.white);
-    cyl(S,x,z,y+2.2,y+2.65,1.7,0.05,12,C.white);cyl(S,x,z,y,y+2.3,0.04,0.04,4,C.dark);}
-  for(let x=32;x<56;x+=4)box(S,x,H2,-15.6,x+2.4,H2+0.5,-14.1,GREEN,{occ:false});
-  for(const [x,z] of [[-14,33.5],[9,39],[17,32.6],[-3,24.5]])walkers.push([x,0,z]);
+  /* right: subway entrance under a glass dome, and the ramp up to the forecourt */
+  {const dx=32,dz=23,dr=4.4;for(let k=0;k<8;k++){const a=k/8*Math.PI*2;cyl(S,dx+dr*Math.cos(a),dz+dr*Math.sin(a),0,2.6,0.12,0.12,8,WHITE);}
+    for(let k=0;k<6;k++){const t0=k/6*Math.PI/2,t1=(k+1)/6*Math.PI/2;cyl(S,dx,dz,2.6+2.2*Math.sin(t0),2.6+2.2*Math.sin(t1),dr*Math.cos(t0),dr*Math.cos(t1)+0.001,24,GLASS);}
+    for(let k=0;k<12;k++){const a=k/12*Math.PI*2;box(S,dx+dr*0.98*Math.cos(a)-0.05,2.6,dz+dr*0.98*Math.sin(a)-0.05,dx+dr*0.98*Math.cos(a)+0.05,3.1,dz+dr*0.98*Math.sin(a)+0.05,WHITE,{solid:false,occ:false});}
+    box(S,dx-3,0,dz-3.2,dx+3,1.05,dz-3.0,GLASS,{solid:false});box(S,dx-3,0,dz-3.2,dx-2.8,1.05,dz+2,GLASS,{solid:false});box(S,dx+2.8,0,dz-3.2,dx+3,1.05,dz+2,GLASS,{solid:false});
+    flat(S,dx-2.6,dz-2.8,dx+2.6,dz+2.2,0.05,hex('#3E4448'));}
+  {const ramp=x=>H2*Math.max(0,Math.min(1,(88-x)/64));for(let x=24;x<88;x+=1){const h0=ramp(x),h1=ramp(x+1);
+      quadU(S,[x,h0,CZ-R2+0.2],[x+1,h1,CZ-R2+0.2],[x+1,h1,CZ-R2+2.4],[x,h0,CZ-R2+2.4],CONC);
+      quad(S,[x,0,CZ-R2+2.4],[x+1,0,CZ-R2+2.4],[x+1,h1,CZ-R2+2.4],[x,h0,CZ-R2+2.4],[0,0,1],CORE);
+      box(S,x,Math.min(h0,h1),CZ-R2+2.36,x+1,Math.min(h0,h1)+1.05,CZ-R2+2.42,GLASS,{solid:false,occ:false});}}
+
+  /* Starbucks: curved glass storefront in front of the annex, stepped seating down to a court with a big tree */
+  {const y=H2,P2=H2+1.35;box(S,30,y,-14,58,P2,-9,CONC,{solid:false});
+    const arcZ=x=>-14+3.2*Math.cos((x-SBX)/14*Math.PI/2);
+    for(let x=31;x<57;x+=1){const z0=arcZ(x),z1=arcZ(x+1);quadU(S,[x,P2,z0],[x+1,P2,z1],[x+1,P2+0.01,z1],[x,P2+0.01,z0],SB);
+      quad(S,[x,P2,z0],[x+1,P2,z1],[x+1,P2+4.2,z1],[x,P2+4.2,z0],[-(z1-z0),0,1],SB);
+      box(S,x-0.04,P2,z0-0.04,x+0.04,P2+4.2,z0+0.04,WHITE,{solid:false,occ:false});
+      quad(S,[x,P2+4.2,z0],[x+1,P2+4.2,z1],[x+1,P2+5.3,z1],[x,P2+5.3,z0],[-(z1-z0),0,1],WHITE);}
+    box(S,30.6,P2,-14,57.4,P2+5.4,-13.6,WHITE,{solid:false});box(S,SBX-3,P2+4.45,arcZ(SBX)+0.02,SBX+3,P2+5.05,arcZ(SBX)+0.08,hex('#2B2F30'),{solid:false,occ:false});
+    occl.push({x0:31,x1:57,z0:-14,z1:-10.6,y0:P2,y1:P2+5.3});
+    // three seating steps rising toward the storefront, with grass planters on some
+    for(let k=0;k<3;k++){const r0=6+k,r1=7+k,hh=y+0.45*(k+1),N=40;for(let i=0;i<N;i++){const a=Math.PI+i/N*Math.PI,b=Math.PI+(i+1)/N*Math.PI;
+        const A=[SBX+r0*Math.cos(a),hh,SBZ+r0*Math.sin(a)],B=[SBX+r0*Math.cos(b),hh,SBZ+r0*Math.sin(b)],Cc=[SBX+r1*Math.cos(b),hh,SBZ+r1*Math.sin(b)],Dd=[SBX+r1*Math.cos(a),hh,SBZ+r1*Math.sin(a)];
+        quadU(S,A,B,Cc,Dd,CONC);quad(S,[A[0],y,A[2]],[B[0],y,B[2]],B,A,[-Math.cos((a+b)/2),0,-Math.sin((a+b)/2)],CORE);
+        if(k===1&&i%5<2){const m=(a+b)/2;grassTuft(S,SBX+(r0+0.7)*Math.cos(m),SBZ+(r0+0.7)*Math.sin(m),hh,0.5,hex('#6E9460'));}}}
+    // big tree with a ring bench, green stools, tables with umbrellas, lounge chairs
+    cyl(S,SBX,SBZ,y,y+3.4,0.45,0.32,10,hex('#8A7B68'));for(const [ox,oz,oy,r] of [[0,0,6.3,3.2],[1.8,0.8,5.6,2.3],[-1.9,-0.6,5.8,2.4],[0.4,-1.8,6.8,2.1],[-0.6,1.7,7.2,2]])blob(S,SBX+ox,y+oy,SBZ+oz,r,hex('#6F8F5B'));
+    for(let i=0;i<36;i++){const a=i/36*Math.PI*2,b=(i+1)/36*Math.PI*2;for(const [r0,r1] of [[2.0,2.55]])quadU(S,[SBX+r0*Math.cos(a),y+0.45,SBZ+r0*Math.sin(a)],[SBX+r0*Math.cos(b),y+0.45,SBZ+r0*Math.sin(b)],[SBX+r1*Math.cos(b),y+0.45,SBZ+r1*Math.sin(b)],[SBX+r1*Math.cos(a),y+0.45,SBZ+r1*Math.sin(a)],WHITE);
+      if(i%6===0)box(S,SBX+2.27*Math.cos(a)-0.04,y,SBZ+2.27*Math.sin(a)-0.04,SBX+2.27*Math.cos(a)+0.04,y+0.45,SBZ+2.27*Math.sin(a)+0.04,METAL,{solid:false,occ:false});}
+    solids.push({x0:SBX-2.55,x1:SBX+2.55,z0:SBZ-2.55,z1:SBZ+2.55,y0:y,y1:y+0.45});
+    for(const [x,z] of [[SBX-4.2,SBZ+3.4],[SBX-3.2,SBZ+4.3],[SBX+3.5,SBZ+3.8]])box(S,x-0.25,y,z-0.25,x+0.25,y+0.45,z+0.25,hex('#2F6B4A'));
+    for(const [x,z] of [[SBX-9,SBZ+2],[SBX-10.5,SBZ-2.5],[SBX+9.5,SBZ+1.5],[38,-11.5],[50,-11.5]]){const yy=z<-9?P2:y;cyl(S,x,z,yy,yy+0.74,0.03,0.03,6,METAL);cyl(S,x,z,yy+0.72,yy+0.76,0.42,0.42,14,WHITE);
+      cyl(S,x,z,yy,yy+2.4,0.03,0.03,4,METAL);cyl(S,x,z,yy+2.15,yy+2.6,1.6,0.04,12,hex('#E6E1D6'));
+      for(let k=0;k<3;k++){const a=k/3*Math.PI*2;bentChair(S,x+Math.cos(a)*0.7,z+Math.sin(a)*0.7,a-Math.PI/2,hex('#D9D6CF'));}}
+    for(const [x,z] of [[30.5,-6],[57,-4],[34,10],[54,9]])blobTree(S,x,z,y,6.5);}
+
+  /* people walking (static here; the tour animates its own) */
+  for(const [x,z] of [[-14,33.5],[9,39],[17,32.6],[3,24.5]])walkers.push([x,0,z]);
   for(const [x,z] of [[-10,-6],[12,-10],[38,-4]])walkers.push([x,5.4,z]);
 
-  // minimap
-  const bc=[CX,CZ];
-  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,30,'#CFCFCA'],['c',CX,CZ,R1,'#DDDDD8'],['c',CX,CZ,R0,'#F2F2EF'],['c',CX,CZ,7.4,'#A8402D'],['c',CX,CZ,2.3,'#F2F2EF'],['c',CX,CZ,1.6,'#A8402D'],
-    ['r',-60,30,60,37,'#C4C4BE'],['r',-90,37,90,51,'#8E9296'],['o',CX,CZ,R0,'#6C7076'],['o',CX,CZ,R1,'#6C7076'],['o',CX,CZ,R2,'#6C7076']);
-  for(const a of AIS){const p0=P(R0,a,0),p1=P(R2,a,0);mini2d.push(['l',p0[0],p0[2],p1[0],p1[2],'#6C7076',3]);}
-  mini2d.push(['t',-10,-9,'역 앞마당 (+5.4m)','#5A5F66'],['t',-18,33.4,'거리 (±0)','#5A5F66']);
+  /* plan */
+  mini2d.push(['r',-46,-50,30,-22,'#C4C6C9'],['r',-46,-22,60,CZ-R2,'#CFCFCA'],['r',-46,-22,-25,28,'#A9B38A'],['r',-25,16.2,-15.5,CZ,'#E4E4E0'],['r',-15.5,16.2,-11.5,CZ,'#8E9296'],
+    ['r',CX+R2,CZ-R2,90,CZ,'#E1E0DB'],['c',CX,CZ,R2,'#CFCFCA'],['c',CX,CZ,R1,'#DDDDD8'],['c',CX,CZ,R0,'#F2F2EF'],['c',CX,CZ+1.2,6.4,'#B0533F'],['c',CX,CZ+1.2,1.9,'#F2F2EF'],['c',CX,CZ+1.2,1.3,'#B0533F'],
+    ['r',-60,CZ,90,37,'#C4C4BE'],['r',-90,37,90,51,'#8E9296'],['o',CX,CZ,R0,'#6C7076'],['o',CX,CZ,R1,'#6C7076'],['o',CX,CZ,R2,'#6C7076'],['l',CX,CZ-R0,CX,CZ-R2,'#6C7076',4],
+    ['c',32,23,4.4,'#A9BEC6'],['r',24,CZ-R2+0.2,88,CZ-R2+2.4,'#D6D4CE'],['c',SBX,SBZ,9,'#D8D6CF'],['c',SBX,SBZ,6,'#E7E5DF'],['c',SBX,SBZ,2.55,'#9DB08A'],['r',30,-14,58,-9,'#D8D6CF']);
+  mini2d.push(['t',-10,-9,'역 앞마당 (+5.4m)','#5A5F66'],['t',-18,33.4,'거리 (±0)','#5A5F66'],['t',SBX,-15.5,'스타벅스','#5A5F66']);
 
   const groundAt=(x,z)=>{
-    if(z>=CZ||x<-46||x>60)return 0;
-    if(z<-22)return 5.4;
-    const r=Math.hypot(x-CX,z-CZ);if(r>=R2)return H2;
+    if(x<-46||x>90)return 0;
+    if(z<-22)return H2;
+    if(x<-25)return z<28?H2:0;
+    if(x<-15.5)return stairH(z);
+    if(x<-11.5)return z>=30?0:z<16.2?H2:escH(z);
+    if(x>=CX+R2){if(z<CZ-R2)return terr(x,z);if(z<CZ-R2+2.4&&x>=24)return H2*Math.max(0,Math.min(1,(88-x)/64));return 0;}
+    if(z>=CZ)return 0;
+    const r=Math.hypot(x-CX,z-CZ);if(r>=R2)return terr(x,z);
     if(r<R0)return 0;
-    const t=Math.atan2(CZ-z,x-CX);
-    if(inAisle(t))return Math.min(H2,(Math.floor((r-R0)/TR)+1)*ST);
+    if(Math.abs(x-CX)<AW)return Math.min(H2,Math.max(0,Math.ceil((CZ-R0-z)/TR-1e-6))*ST);
     return r<R1?H1:H2;};
+  function terr(x,z){if(z>-14&&z<-9&&x>30&&x<58)return H2+1.35;const r=Math.hypot(x-SBX,z-SBZ);if(z<SBZ&&r>=6&&r<9)return H2+0.45*Math.ceil(r-6+1e-6);return H2;}
   return {
     key:'c',eb:'C · 서울역 앞 광장',title:'곡선 단 걷기',
     text:'거리에서 붉은 벽돌 원을 지나 곡선 단을 올라 역 앞마당으로 가요. 핀을 뺀 자리(포셰)에 앉은 사람이 얼마나 보이는지 세어요.',
-    note:'거리에서 역 앞마당까지 높이 차 5.4m(한 층)를 2.7m 두 단으로 나눴어요. 둥근 바닥 반지름 9m, 단 두께는 각각 6m. 단의 벽은 폭 12cm·간격 46cm의 세로 핀으로 덮고, 핀을 뺀 자리가 쉼터예요(입구 1.05 · 1.4 · 2.0m, 깊이 0.6m, 높이 2.0m, 의자 높이 45cm). 계단은 부채꼴 세 곳이고 단 높이 13.5cm, 디딤 30cm예요. 계산에 넣은 것은 시선이 핀과 벽에 막히는지뿐이에요. 쉼터 뒤가 광장과 같은 콘크리트라 도드라지지 않는 효과는 계산 밖이에요. 붉은 벽돌 원은 옛 서울역을 가리키는 바닥이고, 치수와 배치는 실험용 가정이에요.',
+    note:'최종 이미지 기준: 왼쪽 곧은 계단과 에스컬레이터 두 대, 가운데 곡선 두 단(각 2.7m, 반지름 7 · 11.5 · 16m)과 가운데 계단, 오른쪽 지하철 유리 돔과 경사로, 역 앞마당의 스타벅스 앞 계단식 쉼터. 단의 벽은 폭 12cm·간격 46cm 세로 핀, 핀을 뺀 자리가 쉼터(입구 1.05 · 1.4 · 2.0m, 깊이 0.6m). 치수와 배치는 이미지를 보고 잡은 가정이에요.',
     label:'쉼터에 앉은 사람 중 보이는 사람',
-    bounds:{x0:-34,x1:46,z0:-14,z1:48},aerial:{t:[0,3,16],r:78},
-    presets:[['street','거리에서',{x:0,z:41,yaw:0,pitch:0.02}],['floor','벽돌 원에서',{x:0,z:27.5,yaw:-1.0,pitch:0.04}],['sitc','앉아서 보기',{x:-1.5,z:26,yaw:-1.05,pitch:0.04,sit:true}],
-      ['stair','계단 올라가기',{x:0,z:23.5,yaw:0,pitch:0.1}],['terr','첫째 단 위',{x:-8.5,z:21.5,yaw:-Math.PI/4}],['top','역 앞마당에서',{x:0,z:8.5,yaw:Math.PI,pitch:-0.15}]],
+    bounds:{x0:-34,x1:60,z0:-16,z1:48},aerial:{t:[8,3,12],r:86},
+    presets:[['street','거리에서',{x:CX,z:41,yaw:0,pitch:0.02}],['floor','벽돌 원에서',{x:CX-1,z:28,yaw:-0.9,pitch:0.06}],['sitc','앉아서 보기',{x:CX-2,z:27,yaw:-0.9,pitch:0.06,sit:true}],
+      ['stair','가운데 계단',{x:CX,z:24,yaw:0,pitch:0.12}],['terr','첫째 단 위',{x:CX-8.5,z:22,yaw:-Math.PI/4}],['top','역 앞마당에서',{x:CX,z:9,yaw:Math.PI,pitch:-0.15}],
+      ['sbux','스타벅스 앞',{x:SBX,z:SBZ+9,yaw:0,pitch:0.04}]],
     start:'street',groundAt
   };
 }
@@ -658,8 +789,17 @@ function bind(o){gl.bindBuffer(gl.ARRAY_BUFFER,o.b);for(const [k,i] of [['p',0],
 gl.enable(gl.DEPTH_TEST);
 const SKY=hex('#F4F4F2');let sunDir0=null;
 const PV=[],WV=[];{const sv=solids,ov=occl;solids=null;occl=null;
-  box(PV,-0.21,0.45,-0.16,0.21,1.02,0.14,[1,1,1]);box(PV,-0.12,1.04,-0.12,0.12,1.3,0.12,[1,1,1]);box(PV,-0.19,0.36,0.1,0.19,0.5,0.52,[1,1,1]);box(PV,-0.17,0,0.42,0.17,0.4,0.56,[1,1,1]);
-  box(WV,-0.2,0.9,-0.13,0.2,1.45,0.13,[1,1,1]);box(WV,-0.11,1.48,-0.11,0.11,1.74,0.11,[1,1,1]);box(WV,-0.18,0,-0.1,-0.02,0.9,0.1,[1,1,1]);box(WV,0.02,0,-0.1,0.18,0.9,0.1,[1,1,1]);
+  /* low-poly people: skin, clothes and trousers in vertex colour; the per-person tint is mixed on top */
+  const SK=hex('#D8BFA6'),TOPc=hex('#C9CDD2'),LEG=hex('#4A4F57'),HAIR=hex('#3B332E'),SHOE=hex('#2A2A2A');
+  const head=(arr,y)=>{cyl(arr,0,0,y-0.13,y-0.04,0.06,0.1,8,SK);cyl(arr,0,0,y-0.04,y+0.05,0.105,0.1,8,SK);cyl(arr,0,0,y+0.05,y+0.13,0.1,0.02,8,HAIR);cyl(arr,0,0,y-0.2,y-0.12,0.05,0.05,6,SK);};
+  // seated: thighs forward (+z), shins down, torso, arms resting
+  cyl(PV,0,0.02,0.44,1.0,0.17,0.2,10,TOPc);box(PV,-0.19,0.42,-0.14,0.19,0.6,0.14,LEG);
+  for(const sx of [-1,1]){box(PV,sx*0.1-0.075,0.4,-0.05,sx*0.1+0.075,0.55,0.5,LEG);box(PV,sx*0.1-0.065,0.04,0.42,sx*0.1+0.065,0.48,0.55,LEG);box(PV,sx*0.1-0.06,0,0.4,sx*0.1+0.06,0.06,0.66,SHOE);
+    box(PV,sx*0.23-0.05,0.62,-0.04,sx*0.23+0.05,0.98,0.08,TOPc);box(PV,sx*0.2-0.05,0.58,0.05,sx*0.2+0.05,0.66,0.34,TOPc);}
+  head(PV,1.17);
+  // standing: legs, hips, torso, arms
+  for(const sx of [-1,1]){cyl(WV,sx*0.095,0,0.04,0.86,0.065,0.08,7,LEG);box(WV,sx*0.095-0.06,0,-0.05,sx*0.095+0.06,0.06,0.16,SHOE);cyl(WV,sx*0.235,0,0.78,1.4,0.045,0.06,6,TOPc);}
+  box(WV,-0.17,0.82,-0.11,0.17,0.98,0.11,LEG);cyl(WV,0,0,0.96,1.42,0.16,0.2,10,TOPc);cyl(WV,0,0,1.42,1.47,0.2,0.08,10,TOPc);head(WV,1.61);
   solids=sv;occl=ov;}
 const bPerson=mkbuf(PV),bWalker=mkbuf(WV);
 
@@ -736,7 +876,10 @@ function ovPlazas(v){
     {const T=ZONES.a.T,W=28.5,D=28.5,R=4,st=hex('#E9E0CE'),sl=hex('#D9CBB0');
       const rows=[[-W,0.6,-W,D,7],[-W-R,0.6,-W-R,D+R,8],[W,0.6,W,D,7],[W+R,0.6,W+R,D+R,8],[-W,D,W,D,14],[-W-R,D+R,W+R,D+R,16]];
       for(const [ax,az,bx,bz,n] of rows)for(let i=0;i<=n;i++){const [x,z]=T(ax+(bx-ax)*i/n,az+(bz-az)*i/n);box(a,x-0.35,0,z-0.35,x+0.35,4.3,z+0.35,st);}
-      for(const [x0,z0,x1,z1] of [[-W-R-0.4,0,-W+0.4,D+R+0.4],[W-0.4,0,W+R+0.4,D+R+0.4],[-W-R-0.4,D-0.4,W+R+0.4,D+R+0.4]]){const p=T(x0,z0),q=T(x1,z1);box(a,p[0],4.3,p[1],q[0],5.2,q[1],sl);}}
+      const CF=[W-0.6,D-0.6,W+R+3.2,D+R+1.2];
+      for(const [x0,z0,x1,z1] of [[-W-R-0.4,-0.4,-W+0.4,D-0.4],[W-0.4,-0.4,W+R+0.4,CF[1]],[-W-R-0.4,D-0.4,CF[0],D+R+0.4]]){const p=T(x0,z0),q=T(x1,z1),X0=Math.min(p[0],q[0]),X1=Math.max(p[0],q[0]),Z0=Math.min(p[1],q[1]),Z1=Math.max(p[1],q[1]);
+        box(a,X0,4.3,Z0,X1,5.1,Z1,sl);hipRoof(a,X0,Z0,X1,Z1,5.1,1.7,hex('#6B717A'),0.25);}
+      {const p=T(CF[0],CF[1]),q=T(CF[2],CF[3]);box(a,Math.min(p[0],q[0]),0,Math.min(p[1],q[1]),Math.max(p[0],q[0]),4.6,Math.max(p[1],q[1]),hex('#A9503A'));}}
     {const T=ZONES.b.T,red=hex('#B2513F'),tim=hex('#A89377'),grn=hex('#7FA06B');
       for(let i=0;i<8;i++){const t=i/8*Math.PI*2+Math.PI/8,[x,z]=T(5.2*Math.cos(t),10+5.2*Math.sin(t));cyl(a,x,z,0,5,0.55,0.55,8,red);}
       {const [x,z]=T(0,10);cyl(a,x,z,4.7,5.2,5.8,5.8,32,red);cyl(a,x,z,0,0.6,3.6,3.6,24,hex('#BF5A45'));cyl(a,x,z,0.6,3.4,2.4,1.2,10,grn);}
@@ -749,14 +892,18 @@ function ovPlazas(v){
       for(let x=-xi;x<=xi+0.01;x+=2*xi/5)for(const z of [zb,zf]){const [px,pz]=T(x,z);box(a,px-0.45,0,pz-0.45,px+0.45,4.6,pz+0.45,red);}
       {const p=T(-xi+1,zb+1),q=T(xi-1,zf-1);flat(a,p[0],p[1],q[0],q[1],0.1,grn);}
       for(const sx of [-1,1]){const p=T(sx*7,4),q=T(sx*7.6,40);box(a,Math.min(p[0],q[0]),0,p[1],Math.max(p[0],q[0]),5,q[1],red);}}
-    {const T=ZONES.c.T,con=hex('#DCDCD6'),brk=hex('#B5533D'),grn=hex('#86A06F'),STP=Math.PI/60,AIS=[Math.PI/2-0.94,Math.PI/2,Math.PI/2+0.94],AH=0.1;
-      const P=(r,t)=>T(r*Math.cos(t),30-r*Math.sin(t));
-      for(const [r0,r1,h] of [[9,15,2.7],[15,21,5.4]])for(let i=0;i<60;i++){const t0=i*STP,t1=t0+STP,m=t0+STP/2;if(AIS.some(q=>Math.abs(m-q)<AH))continue;
+    {const T=ZONES.c.T,con=hex('#DCDCD6'),brk=hex('#B5533D'),grn=hex('#C8AE76'),STP=Math.PI/60,CX=5;
+      const P=(r,t)=>T(CX+r*Math.cos(t),30-r*Math.sin(t));
+      for(let i=0;i<36;i++){const z1=30-i*0.375,h=(i+1)*0.15,p=T(-25,z1-0.375),q=T(-15.5,z1);box(a,Math.min(p[0],q[0]),0,Math.min(p[1],q[1]),Math.max(p[0],q[0]),h,Math.max(p[1],q[1]),con);}
+      {const p=T(-15.5,16.2),q=T(-11.5,30);box(a,Math.min(p[0],q[0]),0,Math.min(p[1],q[1]),Math.max(p[0],q[0]),2.7,Math.max(p[1],q[1]),hex('#5C6167'));}
+      for(let i=0;i<36;i++){const z1=23-i*0.25,p=T(CX-1.3,z1-0.25),q=T(CX+1.3,z1);box(a,Math.min(p[0],q[0]),0,Math.min(p[1],q[1]),Math.max(p[0],q[0]),(i+1)*0.15,Math.max(p[1],q[1]),con);}
+      {const [dx,dz]=T(32,23);for(let k=0;k<5;k++){const t0=k/5*Math.PI/2,t1=(k+1)/5*Math.PI/2;cyl(a,dx,dz,2.6+2.2*Math.sin(t0),2.6+2.2*Math.sin(t1),4.4*Math.cos(t0),4.4*Math.cos(t1)+0.001,20,hex('#A9BEC6'));}}
+      for(const [r0,r1,h] of [[7,11.5,2.7],[11.5,16,5.4]])for(let i=0;i<60;i++){const t0=i*STP,t1=t0+STP,m=t0+STP/2;if(Math.abs((r0+r1)/2*Math.cos(m))<1.35)continue;
         const a0=P(r0,t0),a1=P(r0,t1),b0=P(r1,t0),b1=P(r1,t1);
         quad(a,[a0[0],h,a0[1]],[b0[0],h,b0[1]],[b1[0],h,b1[1]],[a1[0],h,a1[1]],[0,1,0],con);
         quad(a,[a0[0],0,a0[1]],[a1[0],0,a1[1]],[a1[0],h,a1[1]],[a0[0],h,a0[1]],[-Math.cos(m),0,Math.sin(m)],con);
-        if(i%3===0){quad(a,[a0[0],h+0.02,a0[1]],[P(r0+1.2,t0)[0],h+0.02,P(r0+1.2,t0)[1]],[P(r0+1.2,t1)[0],h+0.02,P(r0+1.2,t1)[1]],[a1[0],h+0.02,a1[1]],[0,1,0],grn);}}
-      const [cx,cz]=T(0,30);cyl(a,cx,cz,0.07,0.1,7.4,7.4,40,brk);}
+        quad(a,[a0[0],h+0.3,a0[1]],[P(r0+1.2,t0)[0],h+0.3,P(r0+1.2,t0)[1]],[P(r0+1.2,t1)[0],h+0.3,P(r0+1.2,t1)[1]],[a1[0],h+0.3,a1[1]],[0,1,0],grn);}
+      const [cx,cz]=T(CX,31.2);cyl(a,cx,cz,0.07,0.1,6.4,6.4,40,brk);}
   }
   solids=sv;occl=ov;return a;}
 function ovLinks(){const a=[];for(const L of LINKS)for(let i=0;i<L.length-1;i++){const [x0,z0]=L[i],[x1,z1]=L[i+1],d=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/d,uz=(z1-z0)/d,nx=-uz*0.7,nz=ux*0.7;
@@ -775,9 +922,9 @@ const D={
    design:'장식을 덜고 비례와 두께는 남긴 붉은 노출콘크리트 원형 아치. 데크의 둥근 구멍 아래에 원형 아트리움, 그 뒤로 회랑이 두른 정원을 둬요.',
    concept:'원형 아치는 시선을 눈높이보다 위로 끌어올려 머무는 사람에게 향하지 않게 해요. 앞쪽은 전시로 흐름을 한 번 거르고, 통행이 적은 뒤쪽을 회랑 안 휴식 공간으로 둬요.'},
  c:{L:'C',name:'서울역 앞 광장',role:'서울역 주 동선 · 흐름이 가장 많은 곳',dist:'멂 · 세로 핀',
-   over:'거리에서 역 앞마당까지 5.4m를 오르는 서울역의 주 동선이에요.',facts:['높이 차 5.4m','단 2.7m × 2','포셰 깊이 0.6m'],nowFacts:['높이 차 5.4m','계단 40단','시계탑 테라스 +2.7m'],
+   over:'거리에서 역 앞마당까지 5.4m를 오르는 서울역의 주 동선이에요.',facts:['높이 차 5.4m','단 2.7m × 2 · 반지름 16m','포셰 깊이 0.6m'],nowFacts:['높이 차 5.4m','계단 40단','시계탑 테라스 +2.7m'],
    now:'곧은 큰 계단과 에스컬레이터, 시계탑이 선 테라스가 있어요. 계단에 앉으면 오르내리는 사람과 거리의 정면에 놓여요.',
-   design:'계단을 곡선의 두꺼운 두 단으로 바꾸고, 세로 핀을 뺀 자리에 크기가 다른 포셰(입구 1.05 · 1.4 · 2.0m)를 파요. 둥근 바닥에 옛 서울역의 붉은 벽돌 원을 깔아요.',
+   design:'곧은 계단과 에스컬레이터 옆에 곡선의 두꺼운 두 단을 세우고, 세로 핀을 뺀 자리에 크기가 다른 포셰(입구 1.05 · 1.4 · 2.0m)를 파요. 둥근 바닥에 옛 서울역의 붉은 벽돌 원을 깔고, 역 앞마당의 스타벅스 앞은 계단식 쉼터와 큰 나무로 바꿔요.',
    concept:'포셰 뒤는 광장과 같은 연한 콘크리트라 앉은 사람의 배경이 달라지지 않아요. 비스듬한 시선은 핀과 칸 사이 벽에 걸리고, 사람이 모이는 자리는 붉은 벽돌 원으로 따로 만들어요.'}
 };
 let shadowDirty=true,shadowKey='';
@@ -818,15 +965,15 @@ const TOUR={
 // pose: sit | stand.  design/now: {x,z,y?,yaw,pitch?,seat?}
 const PERSONAS=[
  {id:'a3',p:'a',pose:'stand',name:'정류장으로 가는 직장인',short:'정류장으로 가는 직장인',
-  design:{x:-22,z:25,yaw:1.75,pitch:-0.02},now:{x:-22,z:25,yaw:1.75,pitch:-0.02},
+  design:{x:-22,z:25,yaw:1.85,pitch:-0.02},now:{x:-22,z:25,yaw:1.85,pitch:-0.02},
   use:{design:'역에서 나와 광장 가장자리를 따라 정류장으로 걸어가요. 앞쪽 열주 아래에 버스를 기다리는 노인이 앉아 있지만, 비스듬히 보는 눈에는 기둥이 가려요.',
        now:'같은 길을 걸어요. 광장 끝 벤치에 앉은 노인이 가리는 것 없이 걸음 앞에 그대로 보여요.'}},
  {id:'a1',p:'a',pose:'sit',name:'버스를 기다리는 노인',short:'버스 기다리는 노인',
-  design:{x:-4.0,z:29.55,yaw:PI,pitch:0.02},now:{x:-4.0,z:29.55,yaw:PI,pitch:0.02,seat:'x'},
-  use:{design:'정류장 앞 열주 아래 벤치에서 30분째 버스를 기다려요. 등 뒤로 기둥이 늘어서 있어, 광장에서 비스듬히 오는 시선은 기둥에 걸려요.',
+  design:{x:-4.55,z:31.3,yaw:0,pitch:0.0},now:{x:-4.55,z:31.3,yaw:0,pitch:0.0,seat:'x'},
+  use:{design:'정류장 쪽 열주 아래 나무 벤치에서 30분째 버스를 기다려요. 앞으로 기둥이 늘어서 있어, 광장에서 비스듬히 오는 시선은 기둥에 걸려요.',
        now:'같은 자리는 지금 광장과 보도 사이의 맨 가장자리예요. 등 뒤가 비어 있어 광장 어디에서나 보여요.'}},
  {id:'a2',p:'a',pose:'sit',name:'열주 아래 카페 손님',short:'카페 손님',
-  design:{x:31.15,z:16.0,yaw:-PI/2-0.15,pitch:0.0},now:{x:31.15,z:16.0,yaw:-PI/2-0.15,pitch:0.0,seat:'z',name:'광장 옆 벤치의 카페 손님'},
+  design:{x:31.3,z:13.9,yaw:-PI/2-0.15,pitch:0.0},now:{x:31.3,z:13.9,yaw:-PI/2-0.15,pitch:0.0,seat:'z',name:'광장 옆 벤치의 카페 손님'},
   use:{design:'카페에서 산 커피를 들고 열주 안 벤치에 한 시간째 앉아 있어요. 기둥 사이로 광장이 내다보이고, 비스듬히 오는 시선은 기둥에 걸려요.',
        now:'지금은 같은 자리가 광장 옆 열린 보도예요. 앉을 자리를 놓으면 사방에서 보여요.'}},
  {id:'b1',p:'b',pose:'stand',name:'전시를 보고 지나가는 사람',short:'전시 보고 지나가는 사람',
@@ -838,23 +985,23 @@ const PERSONAS=[
   use:{design:'2층 데크의 둥근 구멍 아래, 화단 가에 앉아 쉬어요. 통로 입구 정면에서는 보이지만, 비스듬히 지나가는 사람에게는 아치 기둥이 앞을 가려요.',
        now:'지금 같은 자리는 통로 한가운데예요. 오가는 사람 사이에 혼자 앉아 있는 모습이 그대로 보여요.'}},
  {id:'b3',p:'b',pose:'sit',name:'회랑 안에서 책 읽는 사람',short:'회랑에서 책 읽는 사람',
-  design:{x:-12.65,z:-4.0,yaw:PI/2,pitch:-0.02},now:{x:-12.65,z:-4.0,yaw:PI/2,pitch:-0.02,seat:'z',name:'벽 쪽 벤치에서 책 읽는 사람',short:'벽 쪽 벤치에서 책 읽는 사람'},
+  design:{x:-12.58,z:-4.01,y:0.07,yaw:PI/2,pitch:-0.02},now:{x:-12.65,z:-4.01,yaw:PI/2,pitch:-0.02,seat:'z',name:'벽 쪽 벤치에서 책 읽는 사람',short:'벽 쪽 벤치에서 책 읽는 사람'},
   use:{design:'회랑이 두른 정원 안쪽 벤치에서 책을 읽어요. 통로에서 들어오는 시선은 회랑 입구 벽과 아치에 걸려 이곳까지 잘 닿지 않아요.',
        now:'지금은 벽을 따라 놓인 벤치예요. 비어 있는 마당 건너편과 통로 쪽에서 앉은 사람이 그대로 보여요.'}},
  {id:'c2',p:'c',pose:'stand',name:'벽돌 원에서 만나는 두 사람',short:'벽돌 원에서 만나는 사람',
-  design:{x:3.0,z:26.6,yaw:0.95,pitch:0.1,partner:[3.7,27.3]},now:{x:3.0,z:33.4,yaw:0.2,pitch:0.08,partner:[3.7,34.0],name:'계단 아래에서 만나는 두 사람',short:'계단 아래에서 만나는 사람'},
+  design:{x:3.0,z:29.0,yaw:0.55,pitch:0.1,partner:[3.8,29.6]},now:{x:3.0,z:33.4,yaw:0.2,pitch:0.08,partner:[3.7,34.0],name:'계단 아래에서 만나는 두 사람',short:'계단 아래에서 만나는 사람'},
   use:{design:'붉은 벽돌 원에서 친구를 만나요. 여기는 드러나도 괜찮은 자리예요. 눈에 띄는 일은 이 원 위에서 일어나고, 오래 머무는 사람은 바깥 단의 포셰로 물러나 있어요.',
        now:'지금은 만날 자리가 따로 없어 계단 아래 보도에서 기다려요. 오가는 사람과 계단에 앉은 사람이 한 장면에 섞여요.'}},
  {id:'c3',p:'c',pose:'stand',name:'계단으로 가는 출근자',short:'계단으로 가는 출근자',
-  design:{x:-1,z:25,yaw:-0.32,pitch:0.1},now:{x:-10,z:31.5,yaw:0.1,pitch:0.12},
-  use:{design:'거리에서 벽돌 원을 지나 가운데 계단으로 가요. 왼쪽 위 단의 포셰에 노인이 앉아 있지만, 아래에서 올려다보는 눈에는 단의 가장자리에 가려 보이지 않아요.',
+  design:{x:-1,z:33,yaw:0.28,pitch:0.13},now:{x:-10,z:31.5,yaw:0.1,pitch:0.12},
+  use:{design:'거리에서 가운데 계단으로 가요. 위 단의 포셰에 노인이 앉아 있지만, 아래에서 올려다보는 눈에는 첫째 단의 가장자리에 가려 보이지 않아요.',
        now:'거리에서 곧은 큰 계단으로 가요. 계단에 앉은 사람들이 바로 앞에 층층이 보여요.'}},
  {id:'c1',p:'c',pose:'sit',name:'포셰에 앉은 노인',short:'포셰에 앉은 노인',
-  design:{x:-8.79,z:17.33,y:2.7,yaw:2.536,pitch:-0.25},now:{x:-8.79,z:17.33,y:4.55,yaw:2.536,pitch:-0.12,name:'계단에 앉은 노인',short:'계단에 앉은 노인'},
+  design:{x:-1.88,z:20.27,y:2.7,yaw:2.525,pitch:-0.1},now:{x:-7,z:20.27,y:3.33,yaw:2.525,pitch:-0.12,name:'계단에 앉은 노인',short:'계단에 앉은 노인'},
   use:{design:'첫째 단 위, 핀을 뺀 포셰에 앉아 광장을 내려다봐요. 광장은 훤히 보이지만, 아래를 지나는 사람의 눈에는 잘 걸리지 않아요. 뒤도 광장과 같은 콘크리트라 배경에서 도드라지지 않아요.',
        now:'지금 같은 자리는 큰 계단의 한가운데예요. 계단에 앉으면 오르내리는 사람과 거리의 정면에 놓여요.'}},
  {id:'c4',p:'c',pose:'sit',name:'스타벅스 앞에서 책 읽는 사람',short:'스타벅스 앞 독서',
-  design:{x:39,z:-9.1,y:5.4,yaw:-2.0,pitch:-0.1,seat:'s'},now:{x:39,z:-9.1,y:5.4,yaw:-2.0,pitch:-0.1,seat:'z'},
+  design:{x:41.43,z:-7.05,y:5.85,yaw:3.3,pitch:-0.04},now:{x:41.43,z:-7.05,y:5.4,yaw:3.3,pitch:-0.04,seat:'z'},
   use:{design:'스타벅스 앞 테이블에서 책을 읽어요. 이 자리는 숨지 않아요. 대신 테이블과 파라솔이 모두 같은 모양이라 무엇을 샀는지, 얼마나 앉아 있었는지가 드러나지 않아요.',
        now:'지금은 역 앞마당에 머물 자리가 따로 없어요. 같은 자리에 벤치를 놓으면 역으로 가는 흐름 바로 옆에 홀로 앉게 돼요.'}}
 ];
@@ -927,13 +1074,12 @@ TOUR.b.routes={both:[
   [1.5,[[-1,44],[-6.2,16],[-6.2,6],[0,3.2],[6.2,6],[6.2,16],[1,44]]],
   [0.5,[[0,3],[0,-1],[-11.5,-1],[-11.5,-24.5],[11.5,-24.5],[11.5,-1],[0,-1],[0,3]]]]};
 TOUR.c.routes={
-  design:[[3,[[-70,33],[70,33]]],[3,[[70,35.5],[-70,35.5]]],
-    [3,[[-6,35],[0,29],[0,21],[0,9],[0,-5],[-5,-20]]],
-    [2,[[-12,34],[-3.5,27.5],[-7.28,24.71],[-16.99,17.66],[-20,-10]]],
-    [2,[[12,34],[3.5,27.5],[7.28,24.71],[16.99,17.66],[22,-12]]],
-    [2,[[5,-20],[0.6,-5],[0.6,9],[0.6,21],[1,29],[8,35]]],
-    [1,[[-22,-12],[-17.3,17.3],[-7.6,24.4],[-3,28],[-14,35]]],
-    [1,[[-40,-8],[48,-4]]],[1,[[38,-16],[30,-2],[5,-12]]]],
+  design:[[3,[[-70,33],[90,33]]],[3,[[90,35.5],[-70,35.5]]],
+    [3,[[1,35],[5,29],[5,23],[5,14],[5,0],[0,-20]]],[2,[[5.6,-6],[5.6,14],[5.6,23],[8,29],[15,35]]],
+    [2,[[-24,36],[-20.3,30],[-20.3,16],[-20,-10]]],[1.5,[[-17,-10],[-17.3,16],[-17.3,30],[-15,36]]],
+    [2,[[-16,36],[-14.5,30],[-14.5,17],[-12,-18]]],[1.5,[[-12.5,-18],[-12.5,17],[-12.5,30],[-9,36]]],
+    [1,[[30,-6],[25,12],[24,15.3],[88,15.3],[90,33]]],[1,[[50,36],[36,26],[32,23.5]]],
+    [1,[[-40,-8],[60,-4]]],[1,[[15,-18],[30,4],[40,6.5],[50,4],[56,-6]]]],
   now:[[3,[[-70,33],[70,33]]],[3,[[70,35.5],[-70,35.5]]],
     [3,[[-14,36],[-13,30],[-13,16],[-10,-5],[-10,-20]]],
     [2,[[-8,36],[-8,30],[-8,16],[-4,-20]]],
@@ -1290,6 +1436,8 @@ function pickPersona(ev){if(!vpLast||!SC||!SC.personas)return null;const r=cv.ge
     const d=Math.hypot((x+1)/2*r.width-(ev.clientX-r.left),(1-y)/2*r.height-(ev.clientY-r.top));if(d<bd){bd=d;best=q.P.id;}}
   return best;}
 
+const CLOTH=['#5B6E8C','#8C7A66','#6E7B5E','#A3A7AB','#7A4E4A','#D9D3C5','#3E4552','#9A8456','#5E6F73'].map(hex);
+const clothOf=(x,z)=>CLOTH[Math.floor(Math.abs(Math.sin(x*12.99+z*78.23)*43758.5)%CLOTH.length)];
 /* one scene into the current viewport: model, seated people, walkers on their routes, the persons of the tour */
 function drawScene(sc,bS,bSh,tv,now){
   drawBuf(bS,1,1);
@@ -1297,12 +1445,12 @@ function drawScene(sc,bS,bSh,tv,now){
   gl.uniform1f(U.sat,1);bind(bPerson);
   const RED=[0.88,0.31,0.16],TQ=MODE==='view'&&tv?tv.q:null,PC=PCOL[CUR],SHOWP=MODE!=='walk';
   for(const p of sc.people){if(p.persona&&p.persona===TQ)continue;const a=Math.atan2(-p.face[0],p.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
-    const col=p.persona&&SHOWP?PC:(MODE==='walk'&&p.vis)||(TQ&&!TQ.sit&&tv.sees.has(p))?RED:C.person;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bPerson.n);}
+    const hot=(MODE==='walk'&&p.vis)||(TQ&&!TQ.sit&&tv.sees.has(p)),col=p.persona&&SHOWP?PC:hot?RED:clothOf(p.x,p.z);gl.uniform4f(U.tint,col[0],col[1],col[2],p.persona&&SHOWP?0.82:hot?0.85:0.55);gl.drawArrays(gl.TRIANGLES,0,bPerson.n);}
   bind(bWalker);const prof=TQ&&TQ.sit?profOf(sc,TQ):null;
   for(const p of pedsAt(sc,liveT(now))){const a=Math.atan2(-p.dx,p.dz);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
-    const col=prof&&prof[p.a.r][p.a.o].vis[p.i]?RED:C.walker;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
-  for(const q of sc.personas){if(q.sit||q===TQ)continue;const a=Math.atan2(-q.face[0],q.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,q.x,q.y,q.z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
-  for(const [x,y,z] of sc.partners||[]){gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,x,y,z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+    const hot=prof&&prof[p.a.r][p.a.o].vis[p.i],col=hot?RED:CLOTH[(p.a.r*7+Math.round(p.a.t0))%CLOTH.length];gl.uniform4f(U.tint,col[0],col[1],col[2],hot?0.88:0.55);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+  for(const q of sc.personas){if(q.sit||q===TQ)continue;const a=Math.atan2(-q.face[0],q.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,q.x,q.y,q.z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],SHOWP?0.82:0.55);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+  for(const [x,y,z] of sc.partners||[]){gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,x,y,z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],SHOWP?0.82:0.55);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
   gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,0,0,0);gl.uniform4f(U.tint,0,0,0,0);}
 /* 지금 | 설계 후, same person, same gaze; side by side (stacked on a tall screen) */
 function drawSplit(now){const W=cv.width,H=cv.height,stack=H>W,useS=STYLE==='real';
