@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>열주 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Anchor: Drawing sheet. Layout: controls (left) · plan heatmap (centre) · section + readings (right).
+   Differentiator: ruled panels, mono readings, one traffic-light ramp for exposure. */
+:root{
+  --ground:#EAEAE6; --sand:#FBFBF9; --oat:#DADAD4; --plate:#F3F3F0;
+  --ink:#14171A; --ink-2:#585D63; --rule:#B7BABD; --hatch:#8B9096;
+  --terra:#E4572E; --ochre:#C58A12; --moss:#1F7A5C; --sage:#9AA3A8; --clay:#8B9096;
+  --display:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;margin:0;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 44px}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.035;z-index:50;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:700;text-wrap:balance}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.wrap{max-width:1500px;margin:0 auto;display:grid;gap:22px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px 32px}
+.eyebrow{font-size:14px;color:var(--ink-2)}
+.top h1{font-size:clamp(30px,3.6vw,48px);line-height:1.15;letter-spacing:-.02em;margin-top:4px}
+.lead{max-width:44em;color:var(--ink-2);font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:1180px){.grid{grid-template-columns:300px minmax(0,1fr) 360px;align-items:start}}
+@media (min-width:760px) and (max-width:1179px){.grid{grid-template-columns:300px minmax(0,1fr)}.right{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}}
+.card{background:var(--sand);border:1px solid rgba(20,23,26,.35);border-radius:24px;min-width:0}
+.arch{border-radius:90px 90px 24px 24px}
+.ctrl{padding:30px 20px 20px;display:grid;gap:18px}
+.ctrl h2{font-size:19px;text-align:center}
+.sl{display:grid;gap:4px}
+.sl .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sl label{font-size:14px}
+.sl output{font:600 20px var(--display);font-variant-numeric:tabular-nums lining-nums}
+.sl output small{font-size:13px;color:var(--ink-2);font-weight:400}
+.sl input{width:100%;accent-color:var(--terra)}
+.sl .hint{font-size:12px;color:var(--ink-2);line-height:1.4}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border:1px solid var(--rule);background:var(--plate);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13px;transition:background .35s ease,color .35s ease}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--sand);border-color:var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.small{font-size:12px;color:var(--ink-2);line-height:1.45}
+
+.plan{padding:16px 16px 14px;display:grid;gap:10px}
+.plan .cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.plan .cap h2{font-size:19px}
+.plan .cap span{font-size:13px;color:var(--ink-2)}
+.cvwrap{position:relative;border-radius:16px;overflow:hidden;background:#F4F4F1}
+#plan{display:block;width:100%;height:auto;cursor:crosshair;touch-action:manipulation}
+.busy{position:absolute;right:10px;top:10px;font-size:12px;background:rgba(20,23,26,.72);color:var(--sand);padding:3px 10px;border-radius:999px;transition:opacity .3s}
+.legend{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:13px;color:var(--ink-2)}
+.ramp{width:160px;height:10px;border-radius:999px;background:linear-gradient(90deg,#1F7A5C,#C58A12,#E4572E)}
+.lg-i{display:inline-flex;align-items:center;gap:6px}
+.lg-dot{width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.probe{font-size:14px;background:var(--plate);border-radius:14px;padding:10px 14px;min-height:46px}
+.probe b{font-family:var(--display)}
+
+.right{display:grid;gap:18px;min-width:0}
+.sec{padding:26px 16px 14px;display:grid;gap:8px}
+.sec h2{font-size:19px;text-align:center}
+#sec{display:block;width:100%;height:auto;border-radius:14px;background:#F4F4F1}
+.reads{padding:18px 16px;display:grid;gap:10px}
+.reads h2{font-size:19px;padding:0 4px}
+.rd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline;background:var(--plate);border-radius:16px;padding:12px 14px}
+.rd .k{font-size:14px}
+.rd .v{font:600 22px/1.1 var(--display);font-variant-numeric:tabular-nums lining-nums;text-align:right;white-space:nowrap}
+.rd .v small{font-size:13px;font-weight:400;color:var(--ink-2)}
+.rd .s{grid-column:1/-1;font-size:12.5px;color:var(--ink-2);line-height:1.45}
+.tag{display:inline-block;font-size:12px;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:1px;color:var(--sand)}
+.t-good{background:var(--moss)}.t-mid{background:var(--ochre)}.t-bad{background:var(--terra)}
+details.note{font-size:13px;color:var(--ink-2)}
+details.note summary{cursor:pointer}
+
+/* ---- drawing-sheet layer ---- */
+body::after{display:none}
+.card,.arch,.cvwrap,#sec,.probe,.rd,.busy,.btn,.tag{border-radius:0}
+.card{border:1px solid var(--ink);background:var(--sand)}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.top h1{font-weight:600}
+.btn{background:#fff;border-color:var(--rule)}
+.btn[aria-pressed="true"]{background:var(--ink);color:#fff}
+.sl output,.rd .v,.probe b{font-family:var(--mono);font-weight:500}
+.ramp,.lg-dot{border-radius:0}
+.cvwrap{border:1px solid var(--rule)}
+.rd{background:var(--plate);border:1px solid var(--rule)}
+.tag{color:#fff}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow"><a href="../" style="color:inherit;text-decoration:none">← 세 광장</a> · A · 옛 서울역 앞 광장 · 열주 치수 실험</div>
+      <h1>열주 실험실</h1>
+    </div>
+    <p class="lead">기둥 간격·두께·높이·깊이를 바꾸면 광장을 지나는 사람에게 열주 안 자리가 얼마나 드러나는지 지도에 바로 칠해져요. 지도를 누르면 그 자리에서 보이는 범위가 그려져요.</p>
+  </header>
+
+  <div class="grid">
+    <section class="card arch ctrl" aria-label="열주 치수">
+      <h2>열주 치수</h2>
+      <div class="sl"><div class="row"><label for="s">기둥 간격</label><output id="s-o"></output></div><input id="s" type="range" min="2.5" max="8" step="0.5" value="4"><div class="hint" id="s-h"></div></div>
+      <div class="sl"><div class="row"><label for="d">기둥 두께</label><output id="d-o"></output></div><input id="d" type="range" min="0.3" max="1.2" step="0.05" value="0.6"></div>
+      <div class="sl"><div class="row"><label for="h">열주 높이</label><output id="h-o"></output></div><input id="h" type="range" min="3" max="7" step="0.25" value="4.5"></div>
+      <div class="sl"><div class="row"><label for="dp">열주 깊이</label><output id="dp-o"></output></div><input id="dp" type="range" min="2" max="8" step="0.5" value="4"></div>
+      <div>
+        <div class="small" style="margin-bottom:6px">비교안</div>
+        <div class="presets" id="presets">
+          <button class="btn" data-p="4,0.6,4.5,4">우리 안</button>
+          <button class="btn" data-p="2.5,0.6,4.5,4">촘촘하게</button>
+          <button class="btn" data-p="7,0.4,4.5,4">넓게</button>
+          <button class="btn" data-p="4,0.6,6.5,7">크고 깊게</button>
+        </div>
+      </div>
+      <div>
+        <div class="small" style="margin-bottom:6px">지나가는 사람의 위치</div>
+        <div class="seg" id="obs">
+          <button class="btn" data-o="plaza" aria-pressed="true">광장 안</button>
+          <button class="btn" data-o="road" aria-pressed="false">도로·정류장</button>
+        </div>
+      </div>
+      <div class="seg"><button class="btn" id="nocol" aria-pressed="false">열주 없애고 보기</button></div>
+      <details class="note"><summary>계산 방법과 가정</summary>
+        <p style="margin-top:6px">평면에서 계산해요. 지나가는 사람 위치는 광장 안 3m 간격(또는 도로 쪽 보도 2m 간격)으로 놓고, 25m 안에서 기둥·카페·전시판에 시선이 걸리지 않으면 "보임"으로 셉니다. 색은 각 자리를 볼 수 있는 위치의 비율이에요. 그늘은 정오에 해가 광장 쪽에서 정면으로 든다고 가정했어요(여름 76°, 겨울 29°, 실제 방위는 확인 필요). 벤치는 3인용 1.8m에 통로 0.8m를 남기는 기준이에요.</p>
+      </details>
+    </section>
+
+    <section class="card plan" aria-label="숨을 자리 지도">
+      <div class="cap"><h2>숨을 자리 지도</h2><span id="plancap">색이 진한 초록일수록 앉아도 드러나지 않는 자리</span></div>
+      <div class="cvwrap"><canvas id="plan" width="1200" height="760" aria-label="옛 서울역 앞 광장 평면 히트맵. 누르면 그 자리의 시야를 보여 줘요."></canvas><span class="busy" id="busy">계산 중</span></div>
+      <div class="legend">
+        <span class="lg-i">드러나지 않음 <span class="ramp"></span> 많이 드러남</span>
+        <span class="lg-i"><span class="lg-dot"></span>기둥</span>
+        <span class="lg-i"><span class="lg-dot" style="background:var(--clay)"></span>지나가는 사람 위치</span>
+        <span class="lg-i"><span class="lg-dot" style="border-radius:2px;background:var(--sand);border:1.5px solid var(--ink)"></span>재는 벤치 자리</span>
+      </div>
+      <div class="probe" id="probe">지도를 누르면 그 자리에서 보이는 범위와, 그 자리를 볼 수 있는 사람의 비율이 나와요.</div>
+    </section>
+
+    <div class="right">
+      <section class="card arch sec" aria-label="단면">
+        <h2>단면</h2>
+        <canvas id="sec" width="720" height="440" aria-label="열주 단면: 높이, 깊이, 여름과 겨울 정오의 햇빛"></canvas>
+      </section>
+      <section class="card reads" aria-label="읽기" aria-live="polite">
+        <h2>이 치수로 얻는 것</h2>
+        <div id="reads"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(()=>{
+const W=28.5, PD=28.5, RANGE=25;
+const $=id=>document.getElementById(id);
+const P={s:4,d:0.6,h:4.5,dp:4,obs:'plaza',nocol:false};
+
+/* ---------- model ---------- */
+function columns(p){
+  if(p.nocol) return [];
+  const out=[],r=p.d/2,D=p.dp;
+  const push=(x,z)=>{if(!out.some(c=>Math.abs(c[0]-x)<0.3&&Math.abs(c[1]-z)<0.3))out.push([x,z,r]);};
+  const row=(ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/p.s));for(let i=0;i<=n;i++)push(ax+(bx-ax)*i/n,az+(bz-az)*i/n);return L/n;};
+  const real=row(-W,0.6,-W,PD);row(W,0.6,W,PD);row(-W-D,0.6,-W-D,PD+D);row(W+D,0.6,W+D,PD+D);row(-W,PD,W,PD);row(-W-D,PD+D,W+D,PD+D);
+  out.real=real;return out;
+}
+function rects(){const r=[[W-7,PD-7,W-0.8,PD-0.8]];for(const [a,b] of [[-24,-5],[5,24]])for(let x=a;x<b;x+=3.2)r.push([x,3.2,x+2.4,3.38]);return r;}
+function observers(p){
+  const o=[];
+  if(p.obs==='plaza'){for(let x=-27;x<=27.01;x+=3)for(let z=2;z<=27.01;z+=3){if(x>W-8&&z>PD-8)continue;if(z>3&&z<3.6)continue;o.push([x,z]);}}
+  else{const z=PD+p.dp+2.5;for(let x=-40;x<=40.01;x+=2)o.push([x,z]);for(let x=2;x<=20;x+=2)o.push([x,z+3]);}
+  return o;
+}
+function segCircle(ax,az,bx,bz,cx,cz,r){const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz;let t=((cx-ax)*dx+(cz-az)*dz)/L2;t=t<0?0:t>1?1:t;const ex=ax+dx*t-cx,ez=az+dz*t-cz;return ex*ex+ez*ez<r*r;}
+function segRect(ax,az,bx,bz,R){let t0=0,t1=1;const d=[bx-ax,bz-az],p=[ax,az],mn=[R[0],R[1]],mx=[R[2],R[3]];
+  for(let i=0;i<2;i++){if(Math.abs(d[i])<1e-9){if(p[i]<mn[i]||p[i]>mx[i])return false;}else{let a=(mn[i]-p[i])/d[i],c=(mx[i]-p[i])/d[i];if(a>c)[a,c]=[c,a];if(a>t0)t0=a;if(c<t1)t1=c;if(t0>t1)return false;}}return true;}
+function visible(ax,az,bx,bz,cols,rs){
+  const x0=Math.min(ax,bx),x1=Math.max(ax,bx),z0=Math.min(az,bz),z1=Math.max(az,bz);
+  for(const c of cols){if(c[0]+c[2]<x0||c[0]-c[2]>x1||c[1]+c[2]<z0||c[1]-c[2]>z1)continue;if(segCircle(ax,az,bx,bz,c[0],c[1],c[2]))return false;}
+  for(const R of rs){if(R[2]<x0||R[0]>x1||R[3]<z0||R[1]>z1)continue;if(segRect(ax,az,bx,bz,R))return false;}
+  return true;
+}
+function exposure(x,z,cols,rs,obs){let n=0;for(const o of obs){const d=Math.hypot(o[0]-x,o[1]-z);if(d>RANGE||d<0.6)continue;if(visible(o[0],o[1],x,z,cols,rs))n++;}return n/obs.length;}
+function seats(p){ // bench line inside the colonnade, against the outer row
+  const D=p.dp,off=0.75,out=[];
+  const line=(ax,az,bx,bz,n)=>{for(let i=0;i<n;i++){const t=(i+0.5)/n;out.push([ax+(bx-ax)*t,az+(bz-az)*t]);}};
+  const ns=Math.max(1,Math.round((PD+D-0.6)/p.s)),nf=Math.max(1,Math.round((2*W+2*D)/p.s));
+  line(-W-D+off,0.6,-W-D+off,PD+D,ns);line(W+D-off,0.6,W+D-off,PD+D,ns);line(-W-D,PD+D-off,W+D,PD+D-off,nf);
+  return out;
+}
+
+/* ---------- plan canvas ---------- */
+const cv=$('plan'),cx=cv.getContext('2d');
+const B={x0:-44,x1:44,z0:-8,z1:48};
+const sc=cv.width/(B.x1-B.x0);cv.height=Math.round((B.z1-B.z0)*sc);
+const mp=(x,z)=>[(x-B.x0)*sc,(z-B.z0)*sc];
+const heat=document.createElement('canvas');const hx=heat.getContext('2d');
+const CELL=0.75;
+function ramp(t){t=Math.max(0,Math.min(1,t/0.6));const A=[31,122,92],M=[197,138,18],Z=[228,87,46];
+  const [a,b,u]=t<0.5?[A,M,t*2]:[M,Z,(t-0.5)*2];return `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')})`;}
+let job=0,cache=null,probeAt=null;
+function startHeat(){
+  const id=++job,p={...P},cols=columns(p),rs=rects(),obs=observers(p),D=p.dp;
+  const gx0=-W-D-0.4,gx1=W+D+0.4,gz0=0.2,gz1=PD+D+0.4;
+  const nx=Math.ceil((gx1-gx0)/CELL),nz=Math.ceil((gz1-gz0)/CELL);
+  heat.width=Math.round((gx1-gx0)*sc);heat.height=Math.round((gz1-gz0)*sc);hx.clearRect(0,0,heat.width,heat.height);
+  cache={p,cols,rs,obs,gx0,gz0,heatDone:false};updateProbe();
+  $('busy').style.opacity=1;let j=0;
+  function step(){
+    if(id!==job)return;const t0=performance.now();
+    while(j<nz&&performance.now()-t0<14){
+      const z=gz0+(j+0.5)*CELL;
+      for(let i=0;i<nx;i++){const x=gx0+(i+0.5)*CELL;
+        if(cols.some(c=>Math.hypot(c[0]-x,c[1]-z)<c[2]))continue;
+        if(rs.some(R=>x>R[0]&&x<R[2]&&z>R[1]&&z<R[3]))continue;
+        const e=exposure(x,z,cols,rs,obs);hx.fillStyle=ramp(e);
+        hx.fillRect(Math.floor(i*CELL*sc),Math.floor(j*CELL*sc),Math.ceil(CELL*sc)+1,Math.ceil(CELL*sc)+1);}
+      j++;
+    }
+    draw();
+    if(j<nz)requestAnimationFrame(step);else{$('busy').style.opacity=0;cache.heatDone=true;}
+  }
+  requestAnimationFrame(step);
+}
+function isovist(x,z,cols,rs){
+  const pts=[],N=540;const allR=[...rs,[-60,-22,60,0]];
+  for(let k=0;k<N;k++){const a=k/N*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a);let t=RANGE;
+    for(const c of cols){const fx=x-c[0],fz=z-c[1];const b=fx*dx+fz*dz,cc=fx*fx+fz*fz-c[2]*c[2];const disc=b*b-cc;if(disc<0)continue;const tt=-b-Math.sqrt(disc);if(tt>0&&tt<t)t=tt;}
+    for(const R of allR){let t0=0,t1=1e9;const d=[dx,dz],p=[x,z],mn=[R[0],R[1]],mx=[R[2],R[3]];let ok=true;
+      for(let i=0;i<2;i++){if(Math.abs(d[i])<1e-9){if(p[i]<mn[i]||p[i]>mx[i]){ok=false;break;}}else{let aa=(mn[i]-p[i])/d[i],cc=(mx[i]-p[i])/d[i];if(aa>cc)[aa,cc]=[cc,aa];t0=Math.max(t0,aa);t1=Math.min(t1,cc);if(t0>t1){ok=false;break;}}}
+      if(ok&&t0>0&&t0<t)t=t0;}
+    pts.push([x+dx*t,z+dz*t]);}
+  return pts;
+}
+function draw(){
+  if(!cache)return;const {p,cols,rs,obs,gx0,gz0}=cache,D=p.dp;
+  cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='#F4F4F1';cx.fillRect(0,0,cv.width,cv.height);
+  const R=(x0,z0,x1,z1,f)=>{const a=mp(x0,z0),b=mp(x1,z1);cx.fillStyle=f;cx.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);};
+  // station (hatched)
+  R(-60,-22,60,0,'#DCDCD7');cx.save();const s0=mp(-60,-22),s1=mp(60,0);cx.beginPath();cx.rect(s0[0],s0[1],s1[0]-s0[0],s1[1]-s0[1]);cx.clip();
+  cx.strokeStyle='#8B9096';cx.lineWidth=1.5;for(let x=s0[0]-400;x<s1[0];x+=10){cx.beginPath();cx.moveTo(x,s1[1]);cx.lineTo(x+(s1[1]-s0[1]),s0[1]);cx.stroke();}cx.restore();
+  // road
+  R(-60,PD+D+2,60,PD+D+14,'#CFCFCA');R(-60,PD+D,60,PD+D+2,'#E1E1DC');
+  // heat
+  const hp=mp(gx0,gz0);cx.globalAlpha=0.9;cx.drawImage(heat,hp[0],hp[1]);cx.globalAlpha=1;
+  // roof outline
+  cx.strokeStyle='rgba(20,23,26,.55)';cx.lineWidth=1.5;cx.setLineDash([6,5]);
+  const poly=[[-W-D,0],[-W-D,PD+D],[W+D,PD+D],[W+D,0],[W,0],[W,PD],[-W,PD],[-W,0]];cx.beginPath();poly.forEach((q,i)=>{const m=mp(q[0],q[1]);i?cx.lineTo(...m):cx.moveTo(...m);});cx.closePath();cx.stroke();cx.setLineDash([]);
+  // rects
+  for(const r of rs){const a=mp(r[0],r[1]),b=mp(r[2],r[3]);cx.fillStyle=r[3]-r[1]>1?'#8B9096':'#1F7A5C';cx.fillRect(a[0],a[1],b[0]-a[0],Math.max(3,b[1]-a[1]));}
+  // isovist
+  if(probeAt){const iso=isovist(probeAt[0],probeAt[1],cols,rs);cx.fillStyle='rgba(251,251,249,.55)';cx.strokeStyle='rgba(20,23,26,.8)';cx.lineWidth=1.5;
+    cx.beginPath();iso.forEach((q,i)=>{const m=mp(q[0],q[1]);i?cx.lineTo(...m):cx.moveTo(...m);});cx.closePath();cx.fill();cx.stroke();
+    cx.strokeStyle='rgba(198,107,61,.8)';cx.lineWidth=1.2;for(const o of obs){const d=Math.hypot(o[0]-probeAt[0],o[1]-probeAt[1]);if(d>RANGE||d<0.6)continue;if(visible(o[0],o[1],probeAt[0],probeAt[1],cols,rs)){const a=mp(...probeAt),b=mp(...o);cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.stroke();}}}
+  // measured bench spots
+  cx.fillStyle='#FBFBF9';cx.strokeStyle='#14171A';cx.lineWidth=1.5;for(const q of seats(p)){const m=mp(q[0],q[1]);cx.fillRect(m[0]-5,m[1]-5,10,10);cx.strokeRect(m[0]-5,m[1]-5,10,10);}
+  // observers
+  cx.fillStyle='#2347C8';for(const o of obs){const m=mp(...o);cx.beginPath();cx.arc(m[0],m[1],2.4,0,7);cx.fill();}
+  // columns
+  cx.fillStyle='#14171A';for(const c of cols){const m=mp(c[0],c[1]);cx.beginPath();cx.arc(m[0],m[1],Math.max(2,c[2]*sc),0,7);cx.fill();}
+  if(probeAt){const m=mp(...probeAt);cx.fillStyle='#14171A';cx.beginPath();cx.arc(m[0],m[1],7,0,7);cx.fill();cx.strokeStyle='#FBFBF9';cx.lineWidth=3;cx.stroke();}
+  // labels
+  cx.font=`600 26px "IBM Plex Sans KR", sans-serif`;cx.fillStyle='#585D63';cx.textAlign='center';
+  const t1=mp(0,-11);cx.fillText('옛 서울역',t1[0],t1[1]);const t2=mp(0,PD+D+8.5);cx.fillStyle='#FBFBF9';cx.fillText('도로',t2[0],t2[1]);
+  cx.fillStyle='#FBFBF9';const t3=mp(W-3.9,PD-3.4);cx.fillText('카페',t3[0],t3[1]);
+}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect();const x=B.x0+(e.clientX-r.left)/r.width*(B.x1-B.x0),z=B.z0+(e.clientY-r.top)/r.height*(B.z1-B.z0);
+  const D=P.dp;if(z<0.2||z>PD+D||x<-W-D||x>W+D){probeAt=null;$('probe').textContent='광장과 열주 안을 눌러 주세요.';draw();return;}
+  probeAt=[x,z];updateProbe();draw();});
+function updateProbe(){if(!probeAt||!cache)return;const {cols,rs,obs}=cache;const e=exposure(probeAt[0],probeAt[1],cols,rs,obs);
+  const inCol=!(probeAt[0]>-W&&probeAt[0]<W&&probeAt[1]<PD);
+  $('probe').innerHTML=`<b>${inCol?'열주 안':'광장'}</b> · 이 자리는 ${P.obs==='plaza'?'광장 안':'도로·정류장'} 지나가는 사람 위치 중 <b>${Math.round(e*100)}%</b>에서 보여요. ${e<0.12?'거의 드러나지 않는 자리예요.':e<0.26?'일부에게만 보이는 자리예요.':'많이 드러나는 자리예요.'}`;}
+
+/* ---------- section canvas ---------- */
+const sv=$('sec'),sx=sv.getContext('2d');
+function drawSection(){
+  const w=sv.width,h=sv.height,p=P,D=p.dp,H=p.h;sx.clearRect(0,0,w,h);sx.fillStyle='#F4F4F1';sx.fillRect(0,0,w,h);
+  const s=Math.min((w-150)/(D+9),(h-90)/8.4),gy=h-46,ox=70+6*s; // ox = inner edge of colonnade (plaza on the left)
+  const X=m=>ox+m*s,Y=m=>gy-m*s;
+  // 6m station first floor line
+  sx.setLineDash([5,5]);sx.strokeStyle='#8B9096';sx.lineWidth=1.5;sx.beginPath();sx.moveTo(14,Y(6));sx.lineTo(w-14,Y(6));sx.stroke();sx.setLineDash([]);
+  sx.fillStyle='#585D63';sx.font='600 22px "IBM Plex Sans KR",sans-serif';sx.textAlign='right';sx.fillText('역사 1층 높이 6m',w-16,Y(6)-8);
+  // ground
+  sx.fillStyle='#DCDCD7';sx.fillRect(0,gy,w,h-gy);
+  // sun (summer 76, winter 29) coming from the plaza side (left)
+  const pen=a=>H/Math.tan(a*Math.PI/180);
+  const ps=pen(76),pw=pen(29);
+  sx.fillStyle='rgba(169,119,44,.28)';sx.fillRect(X(Math.min(D,ps)),gy-3,Math.max(0,(D-Math.min(D,ps)))*s,6); // summer shade strip
+  const ray=(a,col,lab,dy)=>{const r=a*Math.PI/180;const ex=Math.min(D,pen(a)),len=10;sx.strokeStyle=col;sx.lineWidth=2;sx.beginPath();
+    sx.moveTo(X(0)-Math.cos(r)*len*s*0.35,Y(H)-Math.sin(r)*len*s*0.35);sx.lineTo(X(ex),Y(ex>=D?H-D*Math.tan(r):0));sx.stroke();
+    sx.fillStyle=col;sx.font='600 21px "IBM Plex Sans KR",sans-serif';sx.textAlign='right';sx.fillText(lab,X(0)-Math.cos(r)*len*s*0.35-4,Y(H)-Math.sin(r)*len*s*0.35+dy);};
+  ray(76,'#C58A12','여름 정오 76°',0);ray(29,'#E4572E','겨울 정오 29°',4);
+  // colonnade
+  const cw=Math.max(3,p.d*s);sx.fillStyle='#FBFBF9';sx.strokeStyle='#14171A';sx.lineWidth=1.6;
+  sx.fillRect(X(-0.3),Y(H+0.7),(D+0.6)*s,0.7*s);sx.strokeRect(X(-0.3),Y(H+0.7),(D+0.6)*s,0.7*s);
+  for(const m of [0,D]){sx.fillRect(X(m)-cw/2,Y(H),cw,H*s);sx.strokeRect(X(m)-cw/2,Y(H),cw,H*s);}
+  // bench + seated person at the back, standing person on the plaza
+  sx.fillStyle='#8B9096';sx.fillRect(X(D-1.0),Y(0.45),0.55*s,0.45*s);
+  const person=(x,seated,col)=>{sx.fillStyle=col;const hh=seated?1.25:1.7;sx.beginPath();sx.arc(x,Y(hh-0.12),0.12*s,0,7);sx.fill();
+    sx.fillRect(x-0.2*s,Y(hh-0.25),0.4*s,(seated?0.78:0.62)*s);if(!seated){sx.fillRect(x-0.17*s,Y(0.85),0.14*s,0.85*s);sx.fillRect(x+0.03*s,Y(0.85),0.14*s,0.85*s);}else{sx.fillRect(x-0.25*s,Y(0.5),0.5*s,0.12*s);sx.fillRect(x-0.25*s,Y(0.45),0.12*s,0.45*s);}};
+  person(X(D-0.75),true,'#2347C8');person(X(-3.2),false,'#14171A');
+  // dims
+  sx.strokeStyle='#14171A';sx.fillStyle='#14171A';sx.lineWidth=1.4;sx.font='600 24px "IBM Plex Mono",monospace';
+  const dimV=(x,a,b,t)=>{sx.beginPath();sx.moveTo(x,Y(a));sx.lineTo(x,Y(b));sx.stroke();for(const y of [a,b]){sx.beginPath();sx.moveTo(x-5,Y(y));sx.lineTo(x+5,Y(y));sx.stroke();}sx.textAlign='left';sx.fillText(t,x+8,(Y(a)+Y(b))/2+5);};
+  const dimH=(y,a,b,t)=>{sx.beginPath();sx.moveTo(X(a),y);sx.lineTo(X(b),y);sx.stroke();for(const x of [a,b]){sx.beginPath();sx.moveTo(X(x),y-5);sx.lineTo(X(x),y+5);sx.stroke();}sx.textAlign='center';sx.fillText(t,(X(a)+X(b))/2,y-7);};
+  dimV(X(D)+cw/2+16,0,H,`${H}m`);dimH(Y(H+0.7)-14,0,D,`깊이 ${D}m`);
+  sx.font='600 22px "IBM Plex Sans KR",sans-serif';sx.fillStyle='#585D63';sx.textAlign='center';sx.fillText('광장',X(-4.5),gy+30);sx.fillText('열주 안',X(D/2),gy+30);
+}
+
+/* ---------- readings ---------- */
+function readings(){
+  const p={...P,nocol:false},cols=columns(p),rs=rects(),obs=observers(p),st=seats(p);
+  const ex=st.reduce((a,q)=>a+exposure(q[0],q[1],cols,rs,obs),0)/st.length;
+  const ex0=st.reduce((a,q)=>a+exposure(q[0],q[1],[],rs,obs),0)/st.length;
+  const clear=p.s-p.d,bpb=Math.max(0,Math.floor((clear-0.8)/1.8)),seatsN=bpb*3*st.length;
+  const pen=a=>p.h/Math.tan(a*Math.PI/180);const shade=Math.max(0,p.dp-pen(76)),winter=Math.min(p.dp,pen(29));
+  const ratio=p.h/p.d;
+  const T=(c,t)=>`<span class="tag t-${c}">${t}</span>`;
+  const rows=[
+    ['열주 안 벤치 자리의 노출',`${Math.round(ex*100)}<small>%</small>`,
+      `열주가 없을 때 ${Math.round(ex0*100)}% → 기둥이 시선의 ${ex0>0?Math.round((1-ex/ex0)*100):0}%를 가려요. ${P.obs==='plaza'?'광장 안':'도로·정류장'}에서 본 값.`,
+      ex<0.12?T('good','드러나지 않음'):ex<0.26?T('mid','일부 드러남'):T('bad','많이 드러남')],
+    ['벤치 좌석',`${seatsN}<small>석</small>`,`기둥 사이 ${clear.toFixed(2)}m에 3인 벤치 ${bpb}개씩. ${bpb===0?'기둥 사이가 좁아 벤치가 들어가지 않아요.':''}`,
+      bpb===0?T('bad','앉을 수 없음'):bpb===1?T('good','칸마다 한 무리'):T('mid','칸이 커서 서로 보임')],
+    ['여름 정오 그늘 깊이',`${shade.toFixed(1)}<small>m</small>`,`깊이 ${p.dp}m 중 ${Math.round(shade/p.dp*100)}%가 그늘. 해는 ${pen(76).toFixed(1)}m까지 들어와요.`,
+      shade/p.dp>=0.6?T('good','그늘 충분'):shade/p.dp>=0.35?T('mid','그늘 보통'):T('bad','그늘 부족')],
+    ['겨울 정오 햇빛',`${winter.toFixed(1)}<small>m</small>`,`겨울 해는 열주 안쪽 ${winter.toFixed(1)}m까지 닿아요.`,
+      winter>=p.dp*0.95?T('good','안쪽까지 따뜻'):T('mid','안쪽은 그늘')],
+    ['기둥 비례 (높이 : 두께)',`${ratio.toFixed(1)}<small> : 1</small>`,`고전 토스카나식 열주는 약 7 : 1. 두께 ${p.d}m는 ${p.d>=0.45?'어깨 폭(약 45cm)보다 넓어 등을 기댈 수 있어요.':'어깨 폭(약 45cm)보다 좁아 기대기 어려워요.'}`,
+      ratio>=6&&ratio<=8.5?T('good','고전 비례'):T('mid','고전 비례와 다름')],
+    ['높이와 역사',`${p.h}<small>m</small>`,p.h<6?`역사 1층(6m)보다 ${(6-p.h).toFixed(2)}m 낮아 역사 정면을 가리지 않아요.`:`역사 1층(6m)과 같거나 높아 역사 정면을 가려요.`,
+      p.h<6?T('good','역사 아래'):T('bad','역사를 가림')],
+  ];
+  $('reads').innerHTML=rows.map(r=>`<div class="rd"><span class="k">${r[0]}${r[3]}</span><span class="v">${r[1]}</span><span class="s">${r[2]}</span></div>`).join('');
+}
+
+/* ---------- controls ---------- */
+const fmt={s:v=>`${v}<small>m</small>`,d:v=>`${v}<small>m</small>`,h:v=>`${v}<small>m</small>`,dp:v=>`${v}<small>m</small>`};
+function syncOut(){for(const k of ['s','d','h','dp']){$(k+'-o').innerHTML=fmt[k](P[k]);$(k).value=P[k];}
+  const c=columns({...P,nocol:false});$('s-h').textContent=`실제 배치 간격 약 ${c.real.toFixed(2)}m (구간 길이에 맞춰 고르게 나눔)`;
+  document.querySelectorAll('#presets .btn').forEach(b=>{const v=b.dataset.p.split(',').map(Number);b.setAttribute('aria-pressed',v[0]===P.s&&v[1]===P.d&&v[2]===P.h&&v[3]===P.dp);});}
+let deb=null;
+function update(full=true){syncOut();drawSection();readings();if(full){clearTimeout(deb);deb=setTimeout(startHeat,120);}}
+for(const k of ['s','d','h','dp'])$(k).addEventListener('input',e=>{P[k]=+e.target.value;update(k!=='h');});
+document.querySelectorAll('#presets .btn').forEach(b=>b.onclick=()=>{const v=b.dataset.p.split(',').map(Number);[P.s,P.d,P.h,P.dp]=v;update();});
+document.querySelectorAll('#obs .btn').forEach(b=>b.onclick=()=>{P.obs=b.dataset.o;document.querySelectorAll('#obs .btn').forEach(x=>x.setAttribute('aria-pressed',x===b));update();});
+$('nocol').onclick=()=>{P.nocol=!P.nocol;$('nocol').setAttribute('aria-pressed',P.nocol);$('plancap').textContent=P.nocol?'열주를 없앴을 때: 같은 자리가 얼마나 드러나는지 비교해 보세요':'색이 진한 초록일수록 앉아도 드러나지 않는 자리';update();};
+probeAt=[-W-P.dp+0.75,13];
+update();
+window.__lab={P,update,readings};
+})();
+</script>
+</body>
+</html>

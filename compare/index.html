@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>서울역, 지금과 설계</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+/* Anchor: Swiss. Layout: 12-column hairline grid; giant plaza letter in the left two columns, the comparison stage across the rest.
+   Differentiator: the before/after boundary is a red section-cut line that carries the two labels and sweeps in once per plaza.
+   Single light theme on purpose (white sheet). */
+:root{
+  --white:#FFFFFF; --ink:#111111; --grey:#6E6E73; --rule:#D9D9DC; --rule-2:#EDEDEF; --red:#E4002B;
+  --sans:"Helvetica Neue",Helvetica,Arial,"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{background:var(--white)}
+body{background:var(--white);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 56px}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{text-wrap:balance}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.wrap{max-width:1400px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:20px}
+
+/* masthead */
+.mast{border-top:2px solid var(--ink);padding-top:10px;row-gap:18px;align-items:end}
+.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px;font-size:12px;color:var(--grey)}
+.mast h1{grid-column:1/-1;font-size:clamp(38px,6.4vw,92px);line-height:1;letter-spacing:-.035em;font-weight:900}
+.tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--ink)}
+.tab{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;column-gap:12px;text-align:left;background:none;border:0;border-right:1px solid var(--rule);padding:10px 12px 12px 0;cursor:pointer;min-width:0}
+.tab+.tab{padding-left:12px}
+.tab:last-child{border-right:0}
+.tab b{font-size:clamp(34px,4.6vw,64px);line-height:.85;font-weight:900;letter-spacing:-.04em;color:var(--rule)}
+.tab span{display:grid;font-size:14px;font-weight:500;line-height:1.35;min-width:0}
+.tab small{font-size:12px;color:var(--grey);font-weight:400}
+.tab[aria-selected="true"]{box-shadow:inset 0 3px 0 var(--red)}
+.tab[aria-selected="true"] b{color:var(--ink)}
+.tab:hover b{color:var(--ink)}
+
+/* plate */
+.plate{margin-top:28px;row-gap:16px;border-top:1px solid var(--ink);padding-top:14px}
+.folio{grid-column:1/3;display:grid;align-content:start;gap:10px;min-width:0}
+.folio .L{font-size:clamp(90px,13vw,210px);line-height:.78;font-weight:900;letter-spacing:-.06em}
+.folio h2{font-size:20px;line-height:1.3;font-weight:700}
+.folio p{font-size:13px;color:var(--grey);line-height:1.45}
+.main{grid-column:3/13;display:grid;gap:12px;min-width:0}
+@media (max-width:860px){.folio{grid-column:1/-1;grid-template-columns:auto minmax(0,1fr);align-items:end;column-gap:16px}.folio .L{font-size:96px;grid-row:span 2}.main{grid-column:1/-1}}
+
+.thesis{font-size:clamp(19px,2vw,26px);line-height:1.45;font-weight:500;letter-spacing:-.01em;max-width:40em}
+
+/* stage */
+.stage{position:relative;width:100%;max-width:100%;overflow:hidden;background:var(--rule-2);aspect-ratio:var(--ar,16/9);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.stage .before{clip-path:inset(0 calc(100% - var(--x,50%)) 0 0)}
+.cut{position:absolute;top:0;bottom:0;left:var(--x,50%);width:0;border-left:2px solid var(--red);pointer-events:none}
+.cut::before{content:"";position:absolute;left:-9px;top:50%;width:16px;height:16px;margin-top:-8px;background:var(--red)}
+.cut span{position:absolute;top:10px;font-size:12px;font-weight:700;letter-spacing:.04em;white-space:nowrap;padding:3px 7px;background:var(--white);color:var(--ink)}
+.cut .l{right:8px}.cut .r{left:8px;background:var(--red);color:var(--white)}
+.scrub{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
+.stage:has(.scrub:focus-visible) .cut{border-left-width:4px}
+.stage.single .before,.stage.single .cut,.stage.single .scrub{display:none}
+
+.under{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 20px;align-items:start;font-size:12px;color:var(--grey)}
+.under .caps{display:flex;flex-wrap:wrap;gap:4px 20px}
+.under .caps b{color:var(--ink);font-weight:700}
+.under .pct{font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;font-size:13px}
+.views{display:flex;flex-wrap:wrap;gap:8px}
+.view{display:grid;gap:4px;background:none;border:0;padding:0;cursor:pointer;text-align:left;font-size:12px;color:var(--grey);width:132px}
+.view img{width:132px;aspect-ratio:16/9;object-fit:cover;display:block;border:1px solid var(--rule)}
+.view[aria-pressed="true"]{color:var(--ink);font-weight:700}
+.view[aria-pressed="true"] img{border:2px solid var(--red)}
+.view i{font-style:normal;font-weight:400;color:var(--grey)}
+
+/* facts */
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);margin-top:6px}
+.facts div{padding:10px 14px 6px 0;display:grid;gap:4px;align-content:start;min-width:0}
+.facts div+div{padding-left:14px;border-left:1px solid var(--rule)}
+.facts dt{font-size:11px;color:var(--grey);letter-spacing:.04em}
+.facts dd{margin:0;font-size:14px;line-height:1.5}
+.facts .num{font-size:clamp(22px,2.2vw,30px);font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;display:block;margin-bottom:2px}
+@media (max-width:860px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(3){padding-left:0;border-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--rule)}}
+@media (max-width:480px){.facts{grid-template-columns:minmax(0,1fr)}.facts div+div{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
+
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--rule)}
+.how p{padding:12px 16px 4px 0;font-size:14px;line-height:1.6}
+.how p+p{padding-left:16px;border-left:1px solid var(--rule)}
+@media (max-width:860px){.how{grid-template-columns:minmax(0,1fr)}.how p+p{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
+
+.next{margin-top:36px;border-top:2px solid var(--ink);padding-top:12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:baseline}
+.next a{color:var(--ink);font-size:clamp(20px,2.4vw,30px);font-weight:700;letter-spacing:-.02em;text-decoration:none;border-bottom:2px solid var(--red)}
+.next a:hover{color:var(--red)}
+.next p{font-size:13px;color:var(--grey);max-width:52ch}
+.note{margin-top:14px;font-size:12px;color:var(--grey)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="grid mast">
+    <div class="meta"><span>공간프로그램분석 2026 · 오래 머물러도 드러나지 않는 광장</span><span>지테의 광장 7원칙</span></div>
+    <h1>서울역, 지금과 설계</h1>
+    <nav class="tabs" role="tablist" aria-label="광장 선택">
+      <button class="tab" role="tab" id="tab-a" data-p="a" aria-selected="true"><b>A</b><span>옛 서울역 앞 광장<small>메인 광장 · 고전식 열주</small></span></button>
+      <button class="tab" role="tab" id="tab-b" data-p="b" aria-selected="false"><b>B</b><span>서울역 사이 광장<small>전시광장 · 근대식 아치</small></span></button>
+      <button class="tab" role="tab" id="tab-c" data-p="c" aria-selected="false"><b>C</b><span>서울역 앞 광장<small>곡선 단 · 세로 핀 · 포셰</small></span></button>
+    </nav>
+  </header>
+
+  <article class="grid plate" id="plate" role="tabpanel" aria-live="polite">
+    <div class="folio"><div class="L" id="L">A</div><h2 id="name"></h2><p id="role"></p></div>
+    <div class="main">
+      <p class="thesis" id="thesis"></p>
+      <figure class="stage" id="stage">
+        <img class="after" id="img-after" alt="">
+        <img class="before" id="img-before" alt="">
+        <div class="cut" aria-hidden="true"><span class="l">기존</span><span class="r">설계</span></div>
+        <input class="scrub" id="scrub" type="range" min="0" max="100" step="0.1" value="50" aria-label="기존과 설계를 가르는 선의 위치">
+      </figure>
+      <div class="under"><div class="caps" id="caps"></div><span class="pct" id="pct"></span></div>
+      <div class="views" id="views" role="group" aria-label="보는 위치"></div>
+      <dl class="facts" id="facts"></dl>
+      <div class="how" id="how"></div>
+    </div>
+  </article>
+
+  <footer class="next">
+    <a href="../gaze/">두 시간, 몇 번 눈에 띄었나</a>
+    <p>같은 자리에 두 시간 앉은 사람이 장치가 없는 광장과 우리 광장에서 몇 명의 눈에 띄는지 비교하는 시뮬레이션이에요.</p>
+  </footer>
+  <p class="note">설계 이미지는 모형과 도면을 바탕으로 AI로 만든 렌더예요. 기존 이미지는 서울역 모형 사진이고, 두 이미지의 시점은 조금 달라요.</p>
+</div>
+
+<script>
+(()=>{
+const D={
+ a:{L:'A',name:'옛 서울역 앞 광장',role:'메인 광장 · 정류장과 맞닿은 역사 앞마당',
+   thesis:'열주로 닫되 막지 않는다. 옛 서울역을 배경으로 두고, 사람들은 가장자리 그늘에 머문다.',
+   views:[{after:'img/a-aerial.jpg',label:'조감',cap:'열주로 닫힌 옛 서울역 앞 광장'},{after:'img/a-colonnade.jpg',label:'열주 아래',cap:'열주 아래 정류장 대기와 카페'}],
+   facts:[['광장','57 × 28.5','m · 길이 H, 폭 2H'],['장치','4.5','m 고전식 열주 · 기둥 0.6m · 간격 4m · 깊이 4m'],['대표 원칙','I–V','건물·기념비, 중앙 비우기, 닫힌 공간, 규모와 형태, 불규칙성'],['프로그램','5','정류장 대기 · 카페 · 휴식 · 전시 · 비운 중앙']],
+   how:['광장 쪽에서 비스듬히 보는 시선은 기둥에 걸려, 열주 안에 앉은 사람은 덜 드러난다.','지붕이 햇빛을 걸러 열주 아래에 그늘을 만든다. 밝은 광장과 어두운 열주 사이에 명암의 문턱이 생긴다.','버스를 기다리는 사람, 커피를 마시는 사람, 전시를 보는 사람이 같은 그늘 아래 섞여 머무는 이유가 드러나지 않는다.']},
+ b:{L:'B',name:'서울역 사이 광장',role:'전시광장 · 두 건물 사이의 통로',
+   thesis:'통로에서 한 걸음 비켜, 빛이 내려오는 나무 아래와 회랑이 두른 정원에 머문다.',
+   views:[{after:'img/b-atrium.jpg',label:'원형 아트리움',cap:'원형 아트리움과 근대식 아치'},{after:'img/b-cloister.jpg',label:'회랑 정원',cap:'아트리움 너머의 회랑 정원'}],
+   facts:[['장치','근대식 아치','붉은 노출콘크리트 · 장식은 덜고 비례와 두께는 남김'],['중정','원형','2층 데크의 둥근 구멍 아래 나무를 심은 아트리움'],['대표 원칙','III · VII','닫힌 공간, 다른 조건에서 같은 원리'],['프로그램','4','전시 · 휴식 · 원형 아트리움 · 회랑 정원']],
+   how:['원형 아치는 시선을 눈높이보다 높여, 머무는 사람에게 향하지 않게 한다.','지테가 성당 앞에 둔 아트리움처럼, 원형 중정은 통로에서 한 걸음 비켜 머무는 자리가 된다.','아트리움을 지나면 아케이드가 사방을 두른 정원이 나온다. 흐름은 가장자리를 따라 돌고, 가운데에서 쉰다.']},
+ c:{L:'C',name:'서울역 앞 광장',role:'역으로 오가는 흐름이 가장 많은 광장',
+   thesis:'곧은 계단을 곡선의 두꺼운 단으로 바꾸고, 그 두께 안에 앉을 자리를 판다. 핀을 한 줄 덜어낸 자리가 입구가 된다.',
+   views:[{before:'img/c-before.jpg',after:'img/c-final.jpg',label:'광장 전경',bcap:'서울역 모형 사진',cap:'곡선 단과 붉은 벽돌 원'},{after:'img/c-closeup.jpg',label:'포셰 가까이',cap:'핀을 뺀 자리에 앉은 모습'}],
+   facts:[['높이 차','5.4','m · 2.7m 두 단으로 나눔'],['장치','12 / 46','cm 세로 핀 폭과 간격 · 프리캐스트 콘크리트'],['포셰','1.05 · 1.4 · 2.0','m 입구 · 깊이 0.6m · 의자 45cm'],['대표 원칙','II · V','중앙 비우기, 불규칙성']],
+   how:['핀을 뺀 자리가 입구, 그 뒤가 얕은 주머니다. 한 벽 안에 크기가 다른 자리가 섞인다.','주머니 뒤는 광장과 같은 연한 콘크리트라 앉은 사람의 배경이 달라지지 않는다.','가운데 둥근 바닥의 붉은 벽돌 원(옛 서울역)이 사람이 모이는 자리를 따로 만든다.']}
+};
+const $=id=>document.getElementById(id);
+const stage=$('stage'),scrub=$('scrub'),before=$('img-before'),after=$('img-after');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let cur='a',vi=0,anim=0;
+function setX(v){stage.style.setProperty('--x',v+'%');scrub.value=v;$('pct').textContent=stage.classList.contains('single')?'':`기존 ${Math.round(v)} : 설계 ${Math.round(100-v)}`;}
+function sweep(){cancelAnimationFrame(anim);if(reduce){setX(40);return;}
+  const t0=performance.now(),dur=1700,from=100,to=40;
+  const step=now=>{const k=Math.min(1,(now-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;setX(from+(to-from)*e);if(k<1)anim=requestAnimationFrame(step);};
+  setX(from);anim=requestAnimationFrame(step);}
+function show(){
+  const d=D[cur],v=d.views[vi];
+  after.src=v.after;after.alt='설계 · '+v.cap;
+  const has=!!v.before;stage.classList.toggle('single',!has);
+  if(has){before.src=v.before;before.alt='기존 · '+v.bcap;}else{before.removeAttribute('src');before.alt='';}
+  const img=new Image();img.onload=()=>stage.style.setProperty('--ar',img.naturalWidth+'/'+img.naturalHeight);img.src=v.after;
+  $('caps').innerHTML=has?`<span><b>기존</b> · ${v.bcap}</span><span><b>설계</b> · ${v.cap}</span>`:`<span><b>설계</b> · ${v.cap}</span><span>이 시점의 기존 사진은 아직 없어요.</span>`;
+  $('views').innerHTML=d.views.map((w,i)=>`<button class="view" data-i="${i}" aria-pressed="${i===vi}"><img src="${w.after}" alt=""><span>${w.label}${w.before?' <i>· 비교</i>':''}</span></button>`).join('');
+  if(has)sweep();else{cancelAnimationFrame(anim);setX(0);}
+}
+function render(){
+  const d=D[cur];$('L').textContent=d.L;$('name').textContent=d.name;$('role').textContent=d.role;$('thesis').textContent=d.thesis;
+  $('facts').innerHTML=d.facts.map(f=>`<div><dt>${f[0]}</dt><dd><span class="num">${f[1]}</span>${f[2]}</dd></div>`).join('');
+  $('how').innerHTML=d.how.map(h=>`<p>${h}</p>`).join('');
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.p===cur));
+  $('plate').setAttribute('aria-labelledby','tab-'+cur);
+  show();
+}
+function go(p,fromHash){if(!D[p])return;cur=p;vi=D[p].views.findIndex(v=>v.before);if(vi<0)vi=0;render();
+  if(!fromHash&&location.hash!=='#'+p){try{history.replaceState(null,'','#'+p);}catch(e){}}}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>go(t.dataset.p));
+$('views').addEventListener('click',e=>{const b=e.target.closest('.view');if(!b)return;vi=+b.dataset.i;show();});
+scrub.addEventListener('input',()=>{cancelAnimationFrame(anim);setX(+scrub.value);});
+scrub.addEventListener('pointerdown',()=>cancelAnimationFrame(anim));
+document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;const o=['a','b','c'],i=o.indexOf(cur);
+  if(e.key==='ArrowRight')go(o[(i+1)%3]);else if(e.key==='ArrowLeft')go(o[(i+2)%3]);});
+addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+const h=location.hash.slice(1);go(D[h]?h:'c',true);
+})();
+</script>
+</body>
+</html>

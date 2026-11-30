@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>두 시간, 몇 번 눈에 띄었나</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one clock bar on top, two plan sheets side by side (same people, same paths; only the device differs),
+   a cumulative chart under them, assumptions last. Drawing-sheet language: paper, ink hairlines, blue figures, red sight lines. */
+:root{
+  --paper:#F3F4F2; --sheet:#FFFFFF; --ink:#15181B; --ink-2:#5B6168; --rule:#CDD0D3; --hatch:#A9AEB4; --road:#DADBD8; --ground2:#E7E8E5;
+  --people:#2F55D4; --gaze:#E0502A; --ours:#1E7A5B; --brick:#B5533D;
+  --sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans KR",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#111315; --sheet:#181B1E; --ink:#E7E9EB; --ink-2:#9AA1A8; --rule:#30353A; --hatch:#4B5157; --road:#25292D; --ground2:#1F2326;
+  --people:#7D9BFF; --gaze:#FF7A52; --ours:#4CC59B; --brick:#C9705A; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#111315; --sheet:#181B1E; --ink:#E7E9EB; --ink-2:#9AA1A8; --rule:#30353A; --hatch:#4B5157; --road:#25292D; --ground2:#1F2326;
+  --people:#7D9BFF; --gaze:#FF7A52; --ours:#4CC59B; --brick:#C9705A; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.65;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 48px}
+h1,h2,h3,p{margin:0}
+h1,h2,h3{text-wrap:balance}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1360px;margin:0 auto;display:grid;gap:20px}
+.mono{font-family:var(--mono)}
+.eyebrow{font:500 12px var(--mono);letter-spacing:.06em;color:var(--ink-2)}
+header.top{display:grid;gap:10px}
+header.top h1{font-size:clamp(30px,4.4vw,56px);line-height:1.12;letter-spacing:-.03em;font-weight:700}
+.lead{max-width:62ch;color:var(--ink-2);font-size:16px}
+.scen{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.scen button{display:flex;align-items:center;gap:10px;background:var(--sheet);border:1px solid var(--rule);padding:7px 14px 7px 7px;cursor:pointer;text-align:left}
+.scen button b{font:600 14px var(--mono);width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--ink)}
+.scen button span{display:grid;line-height:1.3}.scen button small{color:var(--ink-2);font-size:12px}
+.scen button[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.scen button[aria-pressed="true"] b{border-color:var(--paper)}
+.scen button[aria-pressed="true"] small{color:var(--paper);opacity:.75}
+
+/* clock bar */
+.clock{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule);
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.time{font:500 30px/1 var(--mono);font-variant-numeric:tabular-nums;min-width:4.2ch}
+.time small{font-size:13px;color:var(--ink-2);margin-left:6px}
+.track{flex:1 1 220px;min-width:160px;height:6px;background:var(--ground2);position:relative}
+.track i{position:absolute;inset:0 auto 0 0;width:0;background:var(--ink)}
+.track span{position:absolute;top:10px;font:400 11px var(--mono);color:var(--ink-2);transform:translateX(-50%)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border:1px solid var(--rule);background:var(--sheet);padding:6px 12px;cursor:pointer;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn[aria-pressed="true"],.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* sheets */
+.pair{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:920px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.panel{background:var(--sheet);border:1px solid var(--rule);display:grid;gap:12px;padding:16px;min-width:0}
+.panel.ours{border-color:var(--ours);box-shadow:inset 0 3px 0 var(--ours)}
+.ph{display:grid;gap:2px}
+.ph .tag{font:500 11px var(--mono);letter-spacing:.08em;color:var(--ink-2)}
+.panel.ours .ph .tag{color:var(--ours)}
+.ph h2{font-size:21px;font-weight:600;letter-spacing:-.01em}
+.ph p{font-size:13px;color:var(--ink-2)}
+canvas.plan{display:block;width:100%;height:auto;max-width:100%;background:var(--sheet);cursor:crosshair}
+.seathint{font-size:13px;color:var(--ink-2);margin-top:-6px}
+.seathint b{color:var(--ink);font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:0;border-top:1px solid var(--ink)}
+.stats div{padding:10px 10px 4px 0;display:grid;gap:2px;align-content:start;min-width:0}
+.stats div+div{padding-left:12px;border-left:1px solid var(--rule)}
+.stats dt{font-size:12px;color:var(--ink-2);line-height:1.35}
+.stats dd{margin:0;font:500 15px var(--mono);font-variant-numeric:tabular-nums}
+.stats dd b{font-size:clamp(24px,2.6vw,34px);font-weight:600;line-height:1.1}
+.stats small{font:400 12px var(--mono);color:var(--ink-2)}
+.panel.ours .stats dd b.k{color:var(--ours)}
+@media (max-width:520px){.stats{grid-template-columns:minmax(0,1fr)}.stats div+div{padding-left:0;border-left:0;border-top:1px solid var(--rule)}}
+
+/* verdict + chart */
+.verdict{background:var(--sheet);border:1px solid var(--ink);padding:18px 20px;display:grid;gap:8px}
+.verdict p.big{font-size:clamp(19px,2.2vw,26px);line-height:1.5;font-weight:500;max-width:52ch}
+.verdict .num{font-family:var(--mono);font-weight:600}
+.verdict .b{color:var(--ink)} .verdict .o{color:var(--ours)}
+.verdict .sub{font-size:13px;color:var(--ink-2)}
+.chartbox{background:var(--sheet);border:1px solid var(--rule);padding:14px 16px 10px;display:grid;gap:8px}
+.chartbox h3{font-size:15px;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12px;color:var(--ink-2)}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--ink-2);vertical-align:middle;margin-right:6px}
+.legend i.o{border-top-color:var(--ours)} .legend i.b{border-top-style:dashed;border-top-color:var(--ink)}
+.legend i.p{width:8px;height:8px;border:0;border-radius:50%;background:var(--people)}
+.legend i.g{width:18px;border-top:2px solid var(--gaze)}
+#chart{display:block;width:100%;height:220px}
+
+/* assumptions */
+.assume{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;background:var(--sheet);border:1px solid var(--rule);padding:16px}
+@media (min-width:920px){.assume{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.sl{display:grid;gap:2px;margin-bottom:12px}
+.sl .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sl label{font-size:14px}
+.sl output{font:500 16px var(--mono);font-variant-numeric:tabular-nums}
+.sl input{width:100%;accent-color:var(--ink)}
+.sl .hint{font-size:12px;color:var(--ink-2)}
+.notes h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;color:var(--ink-2)}
+.notes b{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">공간프로그램분석 · 서울역 · 오래 머물러도 드러나지 않는 광장</div>
+    <h1>두 시간, 몇 번 눈에 띄었나</h1>
+    <p class="lead">한 사람이 같은 자리에 두 시간 앉아 있어요. 같은 사람들이 같은 길로 그 곁을 지나갑니다. 왼쪽은 장치가 없는 광장, 오른쪽은 우리 광장이에요. 지나가는 사람의 시야에 앉은 사람이 들어온 횟수를 셉니다.</p>
+    <div class="scen" role="group" aria-label="광장 선택">
+      <button id="sc-a" data-sc="a" aria-pressed="true"><b>A</b><span>옛 서울역 앞 광장<small>열주 없이 ↔ 열주 안</small></span></button>
+      <button id="sc-c" data-sc="c" aria-pressed="false"><b>C</b><span>서울역 앞 광장<small>단 위 벤치 ↔ 포셰</small></span></button>
+    </div>
+  </header>
+
+  <div class="clock" role="group" aria-label="시간">
+    <div class="time" id="clock" aria-live="off">14:00<small>오후</small></div>
+    <div class="btns">
+      <button class="btn primary" id="play">일시정지</button>
+      <button class="btn" id="ff">끝까지 보기</button>
+      <button class="btn" id="restart">처음부터</button>
+    </div>
+    <div class="btns" role="group" aria-label="속도">
+      <button class="btn" data-sp="60" aria-pressed="false">1분 = 1시간</button>
+      <button class="btn" data-sp="120" aria-pressed="true">1분 = 2시간</button>
+      <button class="btn" data-sp="480" aria-pressed="false">15초 = 2시간</button>
+    </div>
+    <div class="track" aria-hidden="true"><i id="bar"></i></div>
+  </div>
+
+  <div class="pair">
+    <section class="panel" aria-label="장치 없는 광장">
+      <div class="ph"><span class="tag">장치 없이</span><h2 id="b-name"></h2><p id="b-sub"></p></div>
+      <canvas class="plan" id="cv-b" aria-label="장치 없는 광장 평면. 파란 점은 지나가는 사람, 붉은 선은 앉은 사람에게 닿은 시선."></canvas>
+      <dl class="stats">
+        <div><dt>눈에 띈 사람</dt><dd><b id="b-n">0</b> 명</dd><small id="b-np">지나간 사람의 0%</small></div>
+        <div><dt>누군가 보고 있던 시간</dt><dd><b id="b-w">0</b> 분</dd><small id="b-wp">두 시간의 0%</small></div>
+        <div><dt>앉은 자리에서 보이는 광장</dt><dd><b id="b-v">0</b> %</dd><small>서 있는 사람 기준</small></div>
+      </dl>
+    </section>
+    <section class="panel ours" aria-label="우리 광장">
+      <div class="ph"><span class="tag">우리 광장</span><h2 id="o-name"></h2><p id="o-sub"></p></div>
+      <canvas class="plan" id="cv-o" aria-label="우리 광장 평면. 파란 점은 지나가는 사람, 붉은 선은 앉은 사람에게 닿은 시선."></canvas>
+      <dl class="stats">
+        <div><dt>눈에 띈 사람</dt><dd><b class="k" id="o-n">0</b> 명</dd><small id="o-np">지나간 사람의 0%</small></div>
+        <div><dt>누군가 보고 있던 시간</dt><dd><b class="k" id="o-w">0</b> 분</dd><small id="o-wp">두 시간의 0%</small></div>
+        <div><dt>앉은 자리에서 보이는 광장</dt><dd><b class="k" id="o-v">0</b> %</dd><small>서 있는 사람 기준</small></div>
+      </dl>
+    </section>
+  </div>
+
+  <p class="seathint" id="seat-hint"></p>
+
+  <section class="verdict" aria-live="polite">
+    <p class="big" id="verdict"></p>
+    <p class="sub" id="verdict-sub"></p>
+  </section>
+
+  <section class="chartbox" aria-label="눈에 띈 사람 누적">
+    <h3>눈에 띈 사람이 쌓이는 속도</h3>
+    <div class="legend"><span><i class="b"></i>장치 없이</span><span><i class="o"></i>우리 광장</span><span><i class="p"></i>지나가는 사람</span><span><i class="g"></i>앉은 사람에게 닿은 시선</span></div>
+    <canvas id="chart" aria-label="오후 2시부터 4시까지 눈에 띈 사람 수 누적 그래프"></canvas>
+  </section>
+
+  <section class="assume" aria-label="가정">
+    <div>
+      <div class="sl"><div class="row"><label for="flow">지나가는 사람</label><output id="flow-o"></output></div><input id="flow" type="range" min="4" max="30" step="1" value="12"><div class="hint">실측값이 아니에요. 바꾸면 처음부터 다시 돌아요.</div></div>
+      <div class="sl"><div class="row"><label for="dist">사람을 알아보는 거리</label><output id="dist-o"></output></div><input id="dist" type="range" min="10" max="40" step="1" value="25"></div>
+      <div class="sl"><div class="row"><label for="fov">시야각</label><output id="fov-o"></output></div><input id="fov" type="range" min="60" max="180" step="10" value="120"></div>
+    </div>
+    <div class="notes">
+      <h3>어떻게 세나요</h3>
+      <ul>
+        <li>지나가는 사람은 역 출입구·버스 정류장·보도·광장 산책 같은 경로로 무작위로 나와요. <b>두 장면에 같은 사람이 같은 시각, 같은 길로</b> 지나가요.</li>
+        <li>걸음은 초속 1.1–1.5m, 고개는 걷는 방향을 기준으로 좌우로 천천히 움직여요. 광장에 멈춰 기다리는 사람도 있어요.</li>
+        <li>앉은 사람이 시야각 안, 알아보는 거리 안에 있고 시선이 기둥·벽·핀·단에 막히지 않으면 "보임"이에요. 높이도 계산해요(서 있는 눈 1.6m, 앉은 머리 1.17m, 단 2.7m).</li>
+        <li><b>눈에 띈 사람</b>은 0.5초 이상 시야에 들어온 사람 수예요. <b>보이는 광장</b>은 앉은 사람 눈에서 서 있는 사람의 머리가 보이는 바닥의 비율이에요.</li>
+        <li>재질·밝기·소리는 계산하지 않아요. 포셰 뒷면을 광장과 같은 재질로 해서 덜 도드라지는 효과는 이 숫자에 들어 있지 않아요.</li>
+        <li>치수는 설계안 가정이에요(A 열주 높이 4.5m·기둥 0.6m·간격 4m·깊이 4m, C 단 2.7m × 2, 포셰 입구 1.05m·깊이 0.6m).</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script>
+(()=>{
+const TAU=Math.PI*2, SIM_T=7200, DT=0.25, NOTICE=0.5;
+const $=id=>document.getElementById(id);
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+function Sg(ax,az,bx,bz,y0,y1){return {ax,az,bx,bz,y0,y1,minx:Math.min(ax,bx),maxx:Math.max(ax,bx),minz:Math.min(az,bz),maxz:Math.max(az,bz)};}
+
+/* ---------- line of sight in 2.5D ---------- */
+function blocked(ex,ey,ez,sx,sy,sz,occ){
+  const dx=sx-ex,dz=sz-ez,minx=Math.min(ex,sx),maxx=Math.max(ex,sx),minz=Math.min(ez,sz),maxz=Math.max(ez,sz);
+  for(const o of occ.segs){
+    if(o.maxx<minx||o.minx>maxx||o.maxz<minz||o.minz>maxz)continue;
+    const fx=o.bx-o.ax,fz=o.bz-o.az,den=dx*fz-dz*fx;if(Math.abs(den)<1e-12)continue;
+    const qx=o.ax-ex,qz=o.az-ez,t=(qx*fz-qz*fx)/den,u=(qx*dz-qz*dx)/den;
+    if(t<=1e-4||t>=1-1e-4||u<0||u>1)continue;
+    const h=ey+(sy-ey)*t;if(h>o.y0&&h<o.y1)return true;}
+  for(const o of occ.circ){
+    if(o.x+o.r<minx||o.x-o.r>maxx||o.z+o.r<minz||o.z-o.r>maxz)continue;
+    const L2=dx*dx+dz*dz;let t=((o.x-ex)*dx+(o.z-ez)*dz)/L2;if(t<0)t=0;else if(t>1)t=1;
+    const cx=ex+dx*t-o.x,cz=ez+dz*t-o.z;if(cx*cx+cz*cz<o.r*o.r){const h=ey+(sy-ey)*t;if(h<o.y1&&h>o.y0)return true;}}
+  if(occ.slab)for(const s of occ.slabs){if((ey-s.y)*(sy-s.y)>=0)continue;const t=(s.y-ey)/(sy-ey);if(s.inside(ex+dx*t,ez+dz*t))return true;}
+  return false;
+}
+
+/* =================== A · 옛 서울역 앞 광장 =================== */
+function buildA(){
+  const W=28.5,PD=28.5,D=4,SP=4,CR=0.3,CH=4.5;
+  const rows={};
+  const row=(k,ax,az,bx,bz)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/SP)),p=[];for(let i=0;i<=n;i++)p.push([ax+(bx-ax)*i/n,az+(bz-az)*i/n]);rows[k]=p;};
+  row('wi',-W,0.6,-W,PD);row('wo',-W-D,0.6,-W-D,PD+D);row('ei',W,0.6,W,PD);row('eo',W+D,0.6,W+D,PD+D);row('fi',-W,PD,W,PD);row('fo',-W-D,PD+D,W+D,PD+D);
+  const cols=[];for(const k in rows)for(const p of rows[k])if(!cols.some(c=>Math.abs(c[0]-p[0])<0.3&&Math.abs(c[1]-p[1])<0.3))cols.push(p);
+  const gaps=k=>{const r=rows[k],g=[];for(let i=0;i<r.length-1;i++)g.push([(r[i][0]+r[i+1][0])/2,(r[i][1]+r[i+1][1])/2]);return g;};
+  const near=(arr,v,ax)=>arr.reduce((b,p)=>Math.abs(p[ax]-v)<Math.abs(b[ax]-v)?p:b);
+  const G={fi:gaps('fi'),fo:gaps('fo'),wi:gaps('wi'),wo:gaps('wo'),ei:gaps('ei'),eo:gaps('eo')};
+  const segs=[];const rect=(x0,z0,x1,z1,h)=>segs.push(Sg(x0,z0,x1,z0,0,h),Sg(x1,z0,x1,z1,0,h),Sg(x1,z1,x0,z1,0,h),Sg(x0,z1,x0,z0,0,h));
+  const CAFE=[W-7,PD-7,W-0.8,PD-0.8];rect(...CAFE,3.5);
+  const boards=[];for(const [a,b] of [[-24,-5],[5,24]])for(let x=a;x<b;x+=3.2){boards.push([x,x+2.4]);segs.push(Sg(x,3.29,x+2.4,3.29,0,2.2));}
+  const circ=cols.map(([x,z])=>({x,z,r:CR,y0:0,y1:CH}));
+  const subj={x:-W-D+0.75,z:14.5,y:1.17,face:0};
+  function setSeat(x,z){if(x<-W-D+0.4||x>W+D-0.4||z<0.8||z>PD+D-0.4)return false;if(cols.some(([cx,cz])=>Math.hypot(cx-x,cz-z)<0.7))return false;
+    if(x>CAFE[0]-0.4&&x<CAFE[2]+0.4&&z>CAFE[1]-0.4&&z<CAFE[3]+0.4)return false;subj.x=x;subj.z=z;return true;}
+  const samples=[];for(let x=-27;x<=27.01;x+=1.5)for(let z=1.5;z<=27.01;z+=1.5){if(x>CAFE[0]-0.3&&z>CAFE[1]-0.3)continue;if(z>2.6&&z<4)continue;samples.push([x,z,0]);}
+  function route(r){
+    const U=(a,b)=>a+(b-a)*r();const door=()=>[U(-6,6),0.4],bus=()=>[U(2,20),35.4];
+    const front=x=>{const gi=near(G.fi,x,0),go=near(G.fo,x,0),j=U(-1.2,1.2);return [[gi[0]+j,PD-0.9],[gi[0]+j,PD+0.9],[go[0]+j,PD+D-0.9],[go[0]+j,PD+D+0.9]];};
+    const side=(sg,z)=>{const gi=near(sg<0?G.wi:G.ei,z,1),go=near(sg<0?G.wo:G.eo,z,1),j=U(-1.2,1.2),xi=sg*W,xo=sg*(W+D);
+      return [[xi-sg*0.9,gi[1]+j],[xi+sg*0.9,gi[1]+j],[xo-sg*0.9,go[1]+j],[xo+sg*0.9,go[1]+j]];};
+    const inPlaza=()=>{let p;do{p=[U(-24,24),U(5,25)];}while(p[0]>CAFE[0]-1.5&&p[1]>CAFE[1]-1.5);return p;};
+    const k=r();let n;
+    if(k<0.3){const a=door(),b=bus();n=[a,...front(a[0]+(b[0]-a[0])*0.8),b];n.kind='역↔정류장';}
+    else if(k<0.44){const a=door();n=[a,...side(-1,U(5,25)),[-50,U(8,24)]];n.kind='서쪽으로 나감';}
+    else if(k<0.58){const a=door();n=[a,...side(1,U(5,25)),[50,U(8,24)]];n.kind='동쪽으로 나감';}
+    else if(k<0.8){const z=U(33.3,34.2);n=[[-62,z],[62,z]];n.kind='보도';}
+    else{const p1=inPlaza(),p2=inPlaza();n=[door(),[p1[0],p1[1],U(20,160),U(-Math.PI,Math.PI)],p2,door()];n.kind='광장에 머묾';}
+    if(k<0.8&&r()<0.5){const kk=n.kind;n.reverse();n.kind=kk;}
+    return n;
+  }
+  return {key:'a',bounds:[-46,-9,46,41],ground:()=>0,
+    names:{b:['열주 없이','같은 벤치, 같은 자리. 기둥만 뺐어요.'],o:['열주 안 벤치','높이 4.5m · 기둥 0.6m · 간격 4m · 깊이 4m']},
+    subj:{b:subj,o:subj}, setSeat, seatHint:'평면을 눌러 앉을 자리를 옮겨요. 두 장면에 같은 자리로 옮겨져요.', occ:{b:{segs,circ:[]},o:{segs,circ}}, samples, route,
+    draw(c,v,T,s,K){
+      const R=(x0,z0,x1,z1,f)=>{const a=T(x0,z0),b=T(x1,z1);c.fillStyle=f;c.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);};
+      hatch(c,T,-60,-22,60,0,K);label(c,T,0,-4.5,'옛 서울역',K.ink2,13);
+      R(-60,PD+D+1.5,60,PD+D+3,K.ground2);R(-60,PD+D+3,60,PD+D+16,K.road);label(c,T,-36,PD+D+9.5,'도로',K.ink2,12);
+      c.strokeStyle=K.ink2;c.lineWidth=1;const bs0=T(2,PD+D+1.6),bs1=T(20,PD+D+2.9);c.strokeRect(bs0[0],bs0[1],bs1[0]-bs0[0],bs1[1]-bs0[1]);label(c,T,11,PD+D+6.2,'정류장',K.ink2,11);
+      const d0=T(-6,0),d1=T(6,0);c.fillStyle=K.sheet;c.fillRect(d0[0],d0[1]-3,d1[0]-d0[0],6);label(c,T,0,1.9,'출입구',K.ink2,10);
+      R(CAFE[0],CAFE[1],CAFE[2],CAFE[3],K.ground2);c.strokeStyle=K.ink;c.lineWidth=1;const ca=T(CAFE[0],CAFE[1]),cb=T(CAFE[2],CAFE[3]);c.strokeRect(ca[0],ca[1],cb[0]-ca[0],cb[1]-ca[1]);label(c,T,(CAFE[0]+CAFE[2])/2,(CAFE[1]+CAFE[3])/2+0.6,'카페',K.ink2,11);
+      c.strokeStyle=K.ink;c.lineWidth=2;for(const [x0,x1] of boards){const a=T(x0,3.29),b=T(x1,3.29);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
+      if(v==='o'){c.setLineDash([5,4]);c.strokeStyle=K.hatch;c.lineWidth=1;const poly=[[-W-D,0],[-W-D,PD+D],[W+D,PD+D],[W+D,0],[W,0],[W,PD],[-W,PD],[-W,0]];
+        c.beginPath();poly.forEach((q,i)=>{const m=T(q[0],q[1]);i?c.lineTo(m[0],m[1]):c.moveTo(m[0],m[1]);});c.closePath();c.stroke();c.setLineDash([]);
+        c.fillStyle=K.ink;for(const [x,z] of cols){const m=T(x,z);c.beginPath();c.arc(m[0],m[1],Math.max(1.8,CR*s),0,TAU);c.fill();}}
+      // bench
+      
+    }};
+}
+
+/* =================== C · 서울역 앞 광장 =================== */
+function buildC(){
+  const R0=9,R1=15,R2=21,H1=2.7,H2=5.4,STP=Math.PI/120,AH=4*STP;
+  const AIS=[Math.PI/2-36*STP,Math.PI/2,Math.PI/2+36*STP];
+  const P=(r,t)=>[r*Math.cos(t),-r*Math.sin(t)];
+  const aisle=t=>AIS.some(a=>Math.abs(t-a)<AH);
+  const deg=d=>d*Math.PI/180;
+  const N1=[[18,1.4],[58,2.0],[72,1.05],[110,1.05],[122,1.4],[166,2.0]].map(([d,w])=>({t:deg(d),hw:w/2/R0,w}));
+  const N2=[[20,2.0],[50,1.05],[64,1.4],[112,2.0],[126,1.05],[160,1.4]].map(([d,w])=>({t:deg(d),hw:w/2/R1,w}));
+  const inN=(list,t,pad=0)=>list.some(q=>Math.abs(t-q.t)<q.hw+pad);
+  const ground=(x,z)=>{if(z>=0)return 0;const r=Math.hypot(x,z);if(r<R0)return 0;const t=Math.atan2(-z,x);
+    if(r<R2&&aisle(t))return Math.min(H2,(r-R0)/12*H2);return r<R1?H1:H2;};
+  const NIS=[...N1.map(q=>({...q,R:R0,yb:0,yt:H1})),...N2.map(q=>({...q,R:R1,yb:H1,yt:H2}))];
+  function common(){
+    const segs=[];
+    const arc=(r,y0,y1,skip)=>{for(let i=0;i<120;i++){const a=i*STP,b=a+STP,m=a+STP/2;if(aisle(m)||(skip&&skip(m)))continue;const p=P(r,a),q=P(r,b);segs.push(Sg(p[0],p[1],q[0],q[1],y0,y1));}};
+    arc(R2,0,H2);
+    for(const a of AIS)for(const e of [a-AH,a+AH]){const p=P(R0,e),q=P(R1,e),w=P(R2,e);segs.push(Sg(p[0],p[1],q[0],q[1],0,H1),Sg(q[0],q[1],w[0],w[1],0,H2));}
+    for(const sg of [1,-1]){segs.push(Sg(sg*R0,0,sg*R1,0,0,H1),Sg(sg*R1,0,sg*R2,0,0,H2),Sg(sg*R2,0,sg*46,0,0,H2));}
+    const slabs=[{y:H1,inside:(x,z)=>{if(z>=0)return false;const r=Math.hypot(x,z);return r>R0&&r<R1&&!aisle(Math.atan2(-z,x));}},
+                 {y:H2,inside:(x,z)=>{if(z>=0)return false;const r=Math.hypot(x,z);return r>R1&&!(r<R2&&aisle(Math.atan2(-z,x)));}}];
+    return {segs,arc,slabs};
+  }
+  // base: benches on the tier edges, walls solid, no fins
+  const cb=common();cb.arc(R0,0,H1);cb.arc(R1,0,H2);
+  // ours: every pocket recessed 0.6m, fins on the wall faces
+  const co=common();co.arc(R0,0,H1,m=>inN(N1,m));co.arc(R1,0,H2,m=>inN(N2,m));
+  for(const q of NIS){const a0=q.t-q.hw,a1=q.t+q.hw,R=q.R;
+    for(let i=0;i<4;i++){const a=a0+(a1-a0)*i/4,b=a0+(a1-a0)*(i+1)/4,p=P(R,a),pq=P(R,b),p2=P(R+0.6,a),q2=P(R+0.6,b);
+      co.segs.push(Sg(p[0],p[1],pq[0],pq[1],q.yb+2.0,q.yt),Sg(p2[0],p2[1],q2[0],q2[1],0,q.yt));}
+    for(const e of [a0,a1]){const p=P(R,e),pq=P(R+0.6,e);co.segs.push(Sg(p[0],p[1],pq[0],pq[1],0,q.yt));}
+    co.slabs.push({y:q.yb+2.0,inside:(x,z)=>{const r=Math.hypot(x,z),t=Math.atan2(-z,x);return z<0&&r>R&&r<R+0.6&&Math.abs(t-q.t)<q.hw;}});}
+  const fins=[];
+  for(const [R,y0,y1,NL] of [[R0,0,H1,N1],[R1,H1,H2,N2]]){const n=Math.floor(Math.PI*R/0.46);
+    for(let k=0;k<=n;k++){const t=(k+0.5)*0.46/R;if(t<0.01||t>Math.PI-0.01||AIS.some(a=>Math.abs(t-a)<AH+0.12/R))continue;if(inN(NL,t,0.12/R))continue;
+      const p=P(R-0.35,t),q=P(R,t);fins.push([p,q]);co.segs.push(Sg(p[0],p[1],q[0],q[1],R===R0?0:H1,y1));}}
+  const subjO={x:0,z:0,y:0,face:0},subjB={x:0,z:0,y:0,face:0};let seat=3;
+  function setNiche(i){seat=i;const q=NIS[i],so=P(q.R+0.42,q.t),sb=P(q.R+0.9,q.t);
+    Object.assign(subjO,{x:so[0],z:so[1],y:q.yb+1.17});Object.assign(subjB,{x:sb[0],z:sb[1],y:q.yt+1.17});}
+  setNiche(3);
+  function setSeat(x,z){let best=-1,bd=4;NIS.forEach((q,i)=>{const c=P(q.R+0.3,q.t),d=Math.hypot(c[0]-x,c[1]-z);if(d<bd){bd=d;best=i;}});if(best<0)return false;setNiche(best);return true;}
+  const samples=[];for(let x=-8.5;x<=8.51;x+=1)for(let z=-8.5;z<=-0.5;z+=1)if(Math.hypot(x,z)<R0-0.6)samples.push([x,z,0]);
+  for(let x=-24;x<=24.01;x+=1.5)for(let z=1;z<=6.01;z+=1.5)samples.push([x,z,0]);
+  function route(r){
+    const U=(a,b)=>a+(b-a)*r();const mouth=()=>[U(-6.5,6.5),U(-1.5,0.5)],street=()=>[U(-28,28),U(4.2,6.2)],door=()=>[U(-12,12),-46];
+    const pick=()=>{const k=r();return AIS[k<0.3?0:k<0.7?1:2];};
+    const up=a=>{const j=U(-0.6,0.6),p=P(R0-1.0,a+j/R0),q=P(R2+1.5,a+j/R2);return [p,q];};
+    const k=r();let n;
+    if(k<0.34){const a=pick();n=[street(),mouth(),...up(a),door()];if(r()<0.5)n.reverse();}
+    else if(k<0.64){const z=U(1.4,6.2);n=[[-56,z],[56,z]];if(r()<0.5)n.reverse();}
+    else if(k<0.74){const z=U(-42,-27);n=[[-44,z],[44,z]];if(r()<0.5)n.reverse();}
+    else if(k<0.84){const i=r()<0.5?0:1,a1=AIS[i],a2=AIS[i+1],rr=U(11.6,13.6);
+      const arcPts=[];for(let s=1;s<6;s++)arcPts.push(P(rr,a1+(a2-a1)*s/6));
+      n=[street(),mouth(),P(R0-1,a1),P(14.4,a1),P(rr,a1+AH*1.4),...arcPts,P(rr,a2-AH*1.4),P(14.4,a2),P(R2+1.5,a2),door()];if(r()<0.5)n.reverse();}
+    else{let p;do{p=[U(-7,7),U(-7.5,-1)];}while(Math.hypot(p[0],p[1])>7.2);
+      n=[street(),mouth(),[p[0],p[1],U(20,200),U(-Math.PI,Math.PI)],mouth(),street()];}
+    return n;
+  }
+  return {key:'c',bounds:[-30,-34,30,9],ground,
+    names:{b:['단 위 벤치','같은 단, 같은 방향. 가장자리에 벤치만 놓았어요.'],o:['포셰','핀을 뺀 자리 · 입구 1.05m · 깊이 0.6m · 뒤는 같은 콘크리트']},
+    subj:{b:subjB,o:subjO},setSeat,seatHint:'쉼터(포셰)를 눌러 앉을 자리를 바꿔요. 왼쪽은 같은 방향의 단 위 벤치예요.',occ:{b:{segs:cb.segs,circ:[],slab:true,slabs:cb.slabs},o:{segs:co.segs,circ:[],slab:true,slabs:co.slabs}},samples,route,
+    draw(c,v,T,s,K){
+      const fillPoly=(pts,f)=>{c.beginPath();pts.forEach((p,i)=>{const m=T(p[0],p[1]);i?c.lineTo(m[0],m[1]):c.moveTo(m[0],m[1]);});c.closePath();c.fillStyle=f;c.fill();};
+      const ring=(r0,r1,f)=>{const pts=[];for(let i=0;i<=120;i++)pts.push(P(r1,i*STP));for(let i=120;i>=0;i--)pts.push(P(r0,i*STP));fillPoly(pts,f);};
+      // forecourt (+5.4) and station
+      const a=T(-60,-60),b=T(60,0);c.fillStyle=K.ground2;c.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+      hatch(c,T,-60,-60,60,-48,K);label(c,T,0,-30.5,'역 앞마당 +5.4m',K.ink2,12);
+      ring(R1,R2,K.ground2);ring(R0,R1,K.sheet);
+      const fl=[];for(let i=0;i<=120;i++)fl.push(P(R0,i*STP));fillPoly(fl,K.sheet);
+      // street
+      const s0=T(-60,0),s1=T(60,7);c.fillStyle=K.sheet;c.fillRect(s0[0],s0[1],s1[0]-s0[0],s1[1]-s0[1]);
+      const r0=T(-60,7),r1=T(60,20);c.fillStyle=K.road;c.fillRect(r0[0],r0[1],r1[0]-r0[0],r1[1]-r0[1]);label(c,T,-22,8.6,'도로',K.ink2,12);
+      // brick circle
+      c.globalAlpha=0.28;const cc=T(0,0);c.fillStyle=K.brick;c.beginPath();c.arc(cc[0],cc[1],7.4*s,0,TAU);c.fill();c.globalAlpha=1;
+      c.strokeStyle=K.brick;c.lineWidth=1;c.beginPath();c.arc(cc[0],cc[1],7.4*s,0,TAU);c.stroke();c.beginPath();c.arc(cc[0],cc[1],1.95*s,0,TAU);c.stroke();
+      label(c,T,0,-4.2,'붉은 벽돌 원',K.brick,11);
+      // stairs
+      c.strokeStyle=K.hatch;c.lineWidth=0.8;for(const A of AIS){for(let r=R0;r<=R2;r+=0.6){const p=P(r,A-AH),q=P(r,A+AH),m=T(p[0],p[1]),n=T(q[0],q[1]);c.beginPath();c.moveTo(m[0],m[1]);c.lineTo(n[0],n[1]);c.stroke();}}
+      // walls
+      c.strokeStyle=K.ink;c.lineWidth=1.6;
+      const wall=(R,NL,ours)=>{for(let i=0;i<120;i++){const t0=i*STP,t1=t0+STP,m=t0+STP/2;if(aisle(m))continue;if(ours&&inN(NL,m))continue;
+        const p=T(...P(R,t0)),q=T(...P(R,t1));c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
+        if(ours)for(const q of NL){const a0=q.t-q.hw,a1=q.t+q.hw,pts=[P(R,a0),P(R+0.6,a0),P(R+0.6,(a0+a1)/2),P(R+0.6,a1),P(R,a1)];
+          c.beginPath();pts.forEach((p,i)=>{const m=T(p[0],p[1]);i?c.lineTo(m[0],m[1]):c.moveTo(m[0],m[1]);});c.stroke();}};
+      wall(R0,N1,v==='o');wall(R1,N2,v==='o');
+      for(const sg of [1,-1]){const p=T(sg*R0,0),q=T(sg*46,0);c.strokeStyle=K.ink;c.lineWidth=1.6;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
+      if(v==='o'){c.strokeStyle=K.ink;c.lineWidth=1;for(const [p,q] of fins){const m=T(p[0],p[1]),n=T(q[0],q[1]);c.beginPath();c.moveTo(m[0],m[1]);c.lineTo(n[0],n[1]);c.stroke();}}
+      else{const q=NIS[seat],RB=q.R+0.9,a0=q.t-0.9/RB,a1=q.t+0.9/RB,pts=[P(RB-0.25,a0),P(RB+0.25,a0),P(RB+0.25,a1),P(RB-0.25,a1)];c.strokeStyle=K.ink2;c.lineWidth=1;c.beginPath();pts.forEach((p,i)=>{const m=T(p[0],p[1]);i?c.lineTo(m[0],m[1]):c.moveTo(m[0],m[1]);});c.closePath();c.stroke();}
+      label(c,T,10.6,-6.4,'첫째 단 +2.7m',K.ink2,10);label(c,T,15.4,-12.6,'둘째 단 +5.4m',K.ink2,10);
+    }};
+}
+function hatch(c,T,x0,z0,x1,z1,K){const a=T(x0,z0),b=T(x1,z1);c.save();c.beginPath();c.rect(a[0],a[1],b[0]-a[0],b[1]-a[1]);c.clip();c.fillStyle=K.sheet;c.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);
+  c.strokeStyle=K.hatch;c.lineWidth=1;for(let x=a[0]-(b[1]-a[1]);x<b[0];x+=8){c.beginPath();c.moveTo(x,b[1]);c.lineTo(x+(b[1]-a[1]),a[1]);c.stroke();}c.restore();}
+function label(c,T,x,z,t,col,px){const m=T(x,z);c.font=`500 ${px*DPR}px ${getComputedStyle(document.body).fontFamily}`;c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';
+  c.save();c.lineWidth=4*DPR;c.strokeStyle=K0().sheet;c.strokeText(t,m[0],m[1]);c.restore();c.fillText(t,m[0],m[1]);}
+
+/* ---------- colors ---------- */
+let DPR=1;
+function K0(){const g=getComputedStyle(document.documentElement),v=n=>g.getPropertyValue(n).trim();
+  return {paper:v('--paper'),sheet:v('--sheet'),ink:v('--ink'),ink2:v('--ink-2'),rule:v('--rule'),hatch:v('--hatch'),road:v('--road'),ground2:v('--ground2'),people:v('--people'),gaze:v('--gaze'),ours:v('--ours'),brick:v('--brick')};}
+
+/* ---------- people ---------- */
+function makePeds(sc,flow,seed){
+  const r=mulberry(seed),peds=[],rate=flow/60;let t=-120;
+  while(true){t+=-Math.log(1-r())/rate;if(t>SIM_T)break;
+    const nodes=sc.route(r),sp=1.1+r()*0.4,legs=[];let tt=t;
+    for(let i=0;i<nodes.length;i++){const a=nodes[i];if(a[2]){legs.push({x0:a[0],z0:a[1],x1:a[0],z1:a[1],ts:tt,te:tt+a[2],yaw:a[3],w:1});tt+=a[2];}
+      if(i===nodes.length-1)break;const b=nodes[i+1],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<1e-6)continue;
+      legs.push({x0:a[0],z0:a[1],x1:b[0],z1:b[1],ts:tt,te:tt+d/sp,yaw:Math.atan2(b[1]-a[1],b[0]-a[0])});tt+=d/sp;}
+    peds.push({kind:nodes.kind||'',t0:t,t1:tt,legs,li:0,swA:0.18+r()*0.32,swW:0.25+r()*0.5,swP:r()*TAU,x:0,z:0,yaw:0,vis:[0,0],seen:[0,0],cnt:[0,0]});}
+  return peds;
+}
+
+/* ---------- state ---------- */
+const SC={a:buildA(),c:buildC()};
+const st={sc:'a',flow:12,dist:25,fov:120,speed:120,playing:true,ff:false,t:0,peds:[],k:0,active:[],
+  V:{b:null,o:null},passed:0,curve:{b:[0],o:[0]},view:{b:0,o:0}};
+function resetSim(){
+  const sc=SC[st.sc];st.peds=makePeds(sc,st.flow,st.sc==='a'?20261130:20261201);st.k=0;st.active=[];st.t=0;st.passed=0;
+  st.V={b:{n:0,watch:0,now:false,by:{}},o:{n:0,watch:0,now:false,by:{}}};st.curve={b:[0],o:[0]};
+  for(const v of ['b','o']){const S=sc.subj[v],occ=sc.occ[v];let seen=0;
+    for(const p of sc.samples){const gy=sc.ground(p[0],p[1])+1.5;if(!blocked(S.x,S.y,S.z,p[0],gy,p[1],occ))seen++;}
+    st.view[v]=seen/sc.samples.length;}
+  while(st.k<st.peds.length&&st.peds[st.k].t0<=0){const p=st.peds[st.k++];if(p.t1>0){st.active.push(p);if(p.t0>-1e9)st.passed++;}}
+  updatePos(0);
+}
+function updatePos(t){
+  for(const p of st.active){while(p.li<p.legs.length-1&&t>=p.legs[p.li].te)p.li++;const L=p.legs[p.li];
+    const f=L.te>L.ts?Math.min(1,Math.max(0,(t-L.ts)/(L.te-L.ts))):0;p.x=L.x0+(L.x1-L.x0)*f;p.z=L.z0+(L.z1-L.z0)*f;
+    p.yaw=L.yaw+p.swA*Math.sin(p.swW*t+p.swP)*(L.w?2.2:1);}
+}
+function tick(t){
+  const sc=SC[st.sc];
+  while(st.k<st.peds.length&&st.peds[st.k].t0<=t){st.active.push(st.peds[st.k++]);st.passed++;}
+  st.active=st.active.filter(p=>p.t1>t);
+  updatePos(t);
+  const half=st.fov*Math.PI/360,R=st.dist;
+  for(const [i,v] of [[0,'b'],[1,'o']]){const S=sc.subj[v],occ=sc.occ[v];let any=false;
+    for(const p of st.active){let vis=false;const dx=S.x-p.x,dz=S.z-p.z,d=Math.hypot(dx,dz);
+      if(d<=R&&d>0.5){let a=Math.atan2(dz,dx)-p.yaw;a=((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
+        if(Math.abs(a)<=half){const ey=sc.ground(p.x,p.z)+1.6;vis=!blocked(p.x,ey,p.z,S.x,S.y,S.z,occ);}}
+      p.vis[i]=vis?1:0;if(vis){any=true;const before=p.seen[i];p.seen[i]+=DT;if(before<NOTICE&&p.seen[i]>=NOTICE){st.V[v].n++;st.V[v].by[p.kind]=(st.V[v].by[p.kind]||0)+1;}}}
+    if(any)st.V[v].watch+=DT;st.V[v].now=any;}
+  if(Math.abs(t/60-Math.round(t/60))<1e-6){const m=Math.round(t/60);st.curve.b[m]=st.V.b.n;st.curve.o[m]=st.V.o.n;}
+}
+function stepTo(target){target=Math.min(SIM_T,target);while(st.t+DT<=target+1e-9){st.t+=DT;tick(st.t);}}
+
+/* ---------- drawing ---------- */
+const cvs={b:$('cv-b'),o:$('cv-o')},stat={b:null,o:null};let geom=null;
+function layout(){
+  const sc=SC[st.sc],[x0,z0,x1,z1]=sc.bounds;DPR=Math.min(2,window.devicePixelRatio||1);
+  for(const v of ['b','o']){const cv=cvs[v],w=cv.clientWidth||600,h=Math.round(w*(z1-z0)/(x1-x0));cv.width=Math.round(w*DPR);cv.height=Math.round(h*DPR);cv.style.aspectRatio=`${x1-x0}/${z1-z0}`;}
+  const W=cvs.b.width,H=cvs.b.height,s=Math.min(W/(x1-x0),H/(z1-z0));geom={s,T:(x,z)=>[(x-x0)*s,(z-z0)*s]};
+  const K=K0();
+  for(const v of ['b','o']){const off=document.createElement('canvas');off.width=W;off.height=H;const c=off.getContext('2d');c.fillStyle=K.sheet;c.fillRect(0,0,W,H);
+    sc.draw(c,v,geom.T,geom.s,K);
+    const S=sc.subj[v],m=geom.T(S.x,S.z);
+    stat[v]=off;}
+  const ch=$('chart');ch.width=Math.round(ch.clientWidth*DPR);ch.height=Math.round(220*DPR);
+  draw();
+}
+function draw(){
+  if(!geom)return;const sc=SC[st.sc],K=K0(),{T,s}=geom;
+  for(const [i,v] of [[0,'b'],[1,'o']]){const cv=cvs[v],c=cv.getContext('2d');c.drawImage(stat[v],0,0);
+    const S=sc.subj[v],sm=T(S.x,S.z);
+    c.lineWidth=1.3*DPR;c.strokeStyle=K.gaze;c.globalAlpha=0.75;
+    for(const p of st.active)if(p.vis[i]){const m=T(p.x,p.z);c.beginPath();c.moveTo(m[0],m[1]);c.lineTo(sm[0],sm[1]);c.stroke();}
+    c.globalAlpha=1;
+    for(const p of st.active){const m=T(p.x,p.z),r=2.6*DPR;c.fillStyle=p.vis[i]?K.gaze:K.people;c.beginPath();c.arc(m[0],m[1],r,0,TAU);c.fill();
+      c.strokeStyle=c.fillStyle;c.lineWidth=1*DPR;c.beginPath();c.moveTo(m[0],m[1]);c.lineTo(m[0]+Math.cos(p.yaw)*r*2.6,m[1]+Math.sin(p.yaw)*r*2.6);c.stroke();}
+    // the sitter
+    const watched=st.V[v]&&st.V[v].now;
+    c.fillStyle=watched?K.gaze:(v==='o'?K.ours:K.ink);c.strokeStyle=K.sheet;c.lineWidth=2*DPR;
+    c.beginPath();c.rect(sm[0]-5*DPR,sm[1]-5*DPR,10*DPR,10*DPR);c.fill();c.stroke();
+    if(watched){c.strokeStyle=K.gaze;c.lineWidth=1.2*DPR;c.beginPath();c.arc(sm[0],sm[1],11*DPR,0,TAU);c.stroke();}
+  }
+  drawChart(K);
+}
+function drawChart(K){
+  const cv=$('chart'),c=cv.getContext('2d'),W=cv.width,H=cv.height,pl=44*DPR,pr=12*DPR,pt=12*DPR,pb=26*DPR;
+  c.clearRect(0,0,W,H);c.fillStyle=K.sheet;c.fillRect(0,0,W,H);
+  const m=Math.floor(st.t/60);const cb=st.curve.b.slice(0,m+1),co=st.curve.o.slice(0,m+1);cb.push(st.V.b.n);co.push(st.V.o.n);
+  const ymaxRaw=Math.max(10,...cb);const step=niceStep(ymaxRaw);const ymax=Math.ceil(ymaxRaw/step)*step;
+  const X=min=>pl+(W-pl-pr)*min/120,Y=v=>H-pb-(H-pb-pt)*v/ymax;
+  c.font=`400 ${11*DPR}px ${getComputedStyle(document.body).fontFamily}`;c.fillStyle=K.ink2;c.strokeStyle=K.rule;c.lineWidth=1;
+  c.textAlign='right';c.textBaseline='middle';for(let v=0;v<=ymax+1e-9;v+=step){const y=Y(v);c.beginPath();c.moveTo(pl,y);c.lineTo(W-pr,y);c.stroke();c.fillText(v+'명',pl-6*DPR,y);}
+  c.textBaseline='top';['14:00','14:30','15:00','15:30','16:00'].forEach((l,i)=>{c.textAlign=i===0?'left':i===4?'right':'center';c.fillText(l,X(i*30),H-pb+7*DPR);});
+  const line=(arr,col,dash)=>{c.strokeStyle=col;c.lineWidth=2*DPR;c.setLineDash(dash?[6*DPR,4*DPR]:[]);c.beginPath();
+    arr.forEach((v,i)=>{const x=X(i<arr.length-1?i:st.t/60),y=Y(v);i?c.lineTo(x,y):c.moveTo(x,y);});c.stroke();c.setLineDash([]);
+    const lx=X(st.t/60),ly=Y(arr[arr.length-1]);c.fillStyle=col;c.beginPath();c.arc(lx,ly,3.5*DPR,0,TAU);c.fill();};
+  line(cb,K.ink,true);line(co,K.ours,false);
+}
+function niceStep(v){const raw=v/4,p=Math.pow(10,Math.floor(Math.log10(raw))),n=raw/p;return (n<=1?1:n<=2?2:n<=5?5:10)*p;}
+
+/* ---------- readouts ---------- */
+const fmtClock=t=>{const m=Math.floor(t/60),h=14+Math.floor(m/60);return `${h}:${String(m%60).padStart(2,'0')}`;};
+function readouts(){
+  $('clock').innerHTML=`${fmtClock(st.t)}<small>${st.t>=SIM_T?'끝':'오후'}</small>`;$('bar').style.width=(st.t/SIM_T*100)+'%';
+  const P=Math.max(1,st.passed);
+  for(const v of ['b','o']){const V=st.V[v];$(v+'-n').textContent=V.n;$(v+'-np').textContent=`지나간 ${st.passed}명의 ${Math.round(V.n/P*100)}%`;
+    $(v+'-w').textContent=(V.watch/60).toFixed(V.watch<600?1:0);$(v+'-wp').textContent=`지금까지의 ${st.t>0?Math.round(V.watch/st.t*100):0}%`;
+    $(v+'-v').textContent=Math.round(st.view[v]*100);}
+  const sc=SC[st.sc],b=st.V.b.n,o=st.V.o.n,red=b>0?Math.round((1-o/b)*100):0,nm=sc.names.o[0];
+  const end=st.t>=SIM_T;
+  $('verdict').innerHTML=`${end?'두 시간 동안':fmtClock(st.t)+'까지'} 지나간 <span class="num">${st.passed}</span>명 가운데, 장치가 없으면 <span class="num b">${b}</span>명, ${nm}에서는 <span class="num o">${o}</span>명의 눈에 띄었어요.`;
+  $('verdict-sub').textContent=b>0?`같은 사람, 같은 길에서 눈에 띈 사람이 ${red>=0?red+'% 줄었어요':(-red)+'% 늘었어요'}. 앉은 사람은 광장의 ${Math.round(st.view.o*100)}%를 여전히 볼 수 있어요(장치 없이 ${Math.round(st.view.b*100)}%).`:'아직 아무도 알아보지 못했어요.';
+}
+
+/* ---------- loop & controls ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  if(st.ff){const target=Math.min(SIM_T,st.t+DT*1200);stepTo(target);if(st.t>=SIM_T){st.ff=false;st.playing=false;}}
+  else if(st.playing){stepTo(st.t+dt*st.speed);if(st.t>=SIM_T)st.playing=false;}
+  draw();readouts();syncPlay();requestAnimationFrame(frame);
+}
+function syncPlay(){$('play').textContent=st.t>=SIM_T?'다시 보기':st.playing||st.ff?'일시정지':'재생';}
+$('play').onclick=()=>{if(st.t>=SIM_T){resetSim();st.playing=true;return;}st.ff=false;st.playing=!st.playing;};
+$('ff').onclick=()=>{st.ff=true;};
+$('restart').onclick=()=>{resetSim();st.playing=true;st.ff=false;};
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{st.speed=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(x=>x.setAttribute('aria-pressed',x===b));});
+function setScen(k,fromHash){if(!SC[k])return;st.sc=k;document.querySelectorAll('[data-sc]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sc===k));
+  const sc=SC[k];$('b-name').textContent=sc.names.b[0];$('b-sub').textContent=sc.names.b[1];$('o-name').textContent=sc.names.o[0];$('o-sub').textContent=sc.names.o[1];$('seat-hint').innerHTML='<b>앉는 자리 바꾸기</b> · '+sc.seatHint;
+  resetSim();layout();st.playing=!reduce;st.ff=reduce;if(!fromHash&&location.hash!=='#'+k){try{history.replaceState(null,'','#'+k);}catch(e){}}}
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>setScen(b.dataset.sc));
+for(const v of ['b','o'])cvs[v].addEventListener('click',e=>{const sc=SC[st.sc],r=cvs[v].getBoundingClientRect(),k=cvs[v].width/r.width;
+  const x=sc.bounds[0]+(e.clientX-r.left)*k/geom.s,z=sc.bounds[1]+(e.clientY-r.top)*k/geom.s;
+  if(sc.setSeat(x,z)){const was=st.playing||st.ff;resetSim();layout();st.playing=was||!reduce;st.ff=reduce;}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(SC[h]&&h!==st.sc)setScen(h,true);});
+const sl=[['flow',v=>`${v}명/분 · 두 시간 약 ${v*120}명`],['dist',v=>`${v}m`],['fov',v=>`${v}°`]];
+for(const [id,f] of sl){const el=$(id);$(id+'-o').textContent=f(el.value);
+  el.addEventListener('input',()=>{$(id+'-o').textContent=f(el.value);st[id]=+el.value;resetSim();st.playing=!reduce;st.ff=reduce;});}
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rz=null;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(layout,120);});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',layout);
+new MutationObserver(layout).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+const h0=location.hash.slice(1);setScen(SC[h0]?h0:'a',true);
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);
+requestAnimationFrame(frame);
+window.__sim={st,SC,resetSim,stepTo,setScen,run(){resetSim();stepTo(SIM_T);readouts();draw();return {passed:st.passed,b:st.V.b.n,o:st.V.o.n,bw:st.V.b.watch,ow:st.V.o.watch,vb:st.view.b,vo:st.view.o};}};
+})();
+</script>
+</body>
+</html>
