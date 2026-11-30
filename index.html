@@ -130,7 +130,7 @@ body.walk .joy{display:block}
 .vseg button{border:0;background:none;padding:5px 12px;cursor:pointer;font-size:12.5px;font-weight:500}
 .vseg button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .meter{display:grid;gap:6px;margin-top:4px}
-.mrow{display:grid;grid-template-columns:30px minmax(0,1fr) 40px;gap:8px;align-items:center;font-size:12px}
+.mrow{display:grid;grid-template-columns:46px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:12px}
 .mrow small{font:500 11px var(--mono);color:var(--ink-2)}
 .mrow .mb{height:10px;background:#E7E8E5}.mrow .mb i{display:block;height:100%;background:var(--gaze)}
 .mrow.cur small{color:var(--ink);font-weight:600}
@@ -149,6 +149,29 @@ body.walk .joy{display:block}
 .pairgo{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:1px solid var(--k);background:#fff;padding:9px 12px;cursor:pointer;text-align:left;font-size:13px}
 .pairgo:hover{background:var(--k);color:#fff}
 body.view .joy{display:none!important}
+.vrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tchart{width:100%;height:auto;display:block}
+.cnt{display:flex;gap:14px;align-items:center;font-size:13px}
+.cnt span{display:flex;align-items:center;gap:6px}.cnt i{width:16px;height:3px;display:inline-block}
+.cnt .d i{background:var(--ink)}.cnt .n i{background:var(--gaze)}.cnt b{font:600 15px var(--mono)}
+.cnt .btn{margin-left:auto;padding:2px 8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:12.5px;padding:3px 9px;border:1px solid var(--rule)}
+.chip.shade{background:#3A3E44;color:#fff;border-color:#3A3E44}.chip.sun{background:#FFF4D6;border-color:#E8D49A}
+.thud .tnav{grid-template-columns:auto minmax(0,1fr) auto auto}
+.btn[data-auto][aria-pressed="true"]{background:var(--ink);color:#fff}
+.split-ui{position:fixed;inset:0;pointer-events:none;z-index:6}
+.split-ui .divider{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.cap{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));background:var(--sheet);border:1px solid var(--ink);padding:10px 14px;display:grid;gap:4px;min-width:200px;pointer-events:auto}
+.cap.l{left:12px}.cap.r{left:calc(50% + 12px)}
+.ceb{font:600 12px var(--mono);letter-spacing:.06em}.cap.r .ceb{color:var(--k)}.cap.l .ceb{color:var(--gaze)}
+.cname{font-weight:700;font-size:15px}
+.cnum{display:flex;align-items:baseline;gap:4px;font-size:13px}.cnum b{font:600 34px/1 var(--mono);font-variant-numeric:tabular-nums}.cnum small{color:var(--ink-2);margin-left:6px;font-size:12px}
+.crow{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--ink-2)}
+.sbar{position:absolute;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:var(--sheet);border:1px solid var(--ink);padding:6px 8px;pointer-events:auto;white-space:nowrap}
+.sname{display:flex;align-items:center;gap:6px;font:500 12px var(--mono);margin-right:4px}.sname b{width:22px;height:22px;display:grid;place-items:center;background:var(--k);color:#fff}
+body.split .panel,body.split .thud,body.split .bar,body.split #pins{display:none!important}
+@media (orientation:portrait){.split-ui .divider{left:0;right:0;top:50%;bottom:auto;width:auto;height:2px;margin:-1px 0 0}.cap.r{left:12px;top:calc(50% + 12px)}.cap{min-width:0;padding:8px 10px}.cnum b{font-size:26px}}
 @media (max-width:760px){.thud{width:178px;top:calc(52px + env(safe-area-inset-top,0px));bottom:auto}.thud .legend,.thud .keys,.thud>.k{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -184,9 +207,15 @@ body.view .joy{display:none!important}
   <div class="k">평면 · 반지름 25m</div>
   <canvas id="tmini" width="600" height="600" aria-label="평면도: 이 사람의 시야와 이 사람을 볼 수 있는 행인"></canvas>
   <div class="legend" id="tlegend"></div>
-  <div class="tnav"><button class="btn" id="t-prev" aria-label="이전 사람">←</button><span id="t-pos"></span><button class="btn" id="t-next" aria-label="다음 사람">→</button></div>
-  <span class="keys"><b>←</b> <b>→</b> 다음 사람 · <b>드래그</b> 둘러보기 · <b>Esc</b> 광장</span>
+  <div class="tnav"><button class="btn" id="t-prev" aria-label="이전 사람">↑</button><span id="t-pos"></span><button class="btn" id="t-next" aria-label="다음 사람">↓</button><button class="btn" data-auto aria-pressed="false">▶ 자동</button></div>
+  <span class="keys"><b>→</b> 다음 장면 · <b>↓</b> 다음 사람 · <b>S</b> 나란히 · <b>P</b> 자동 · <b>Esc</b></span>
 </section>
+
+<div class="split-ui" id="splitui" hidden>
+  <div class="divider"></div>
+  <section class="cap l" id="capL" aria-live="polite"></section><section class="cap r" id="capR" aria-live="polite"></section>
+  <nav class="sbar" aria-label="나란히 보기 조작"><span class="sname" id="sname"></span><button class="btn" id="s-prev" aria-label="이전 장면">←</button><button class="btn" id="s-next" aria-label="다음 장면">→</button><button class="btn" data-auto aria-pressed="false">▶ 자동</button><button class="btn" id="s-exit">나란히 끄기</button></nav>
+</div>
 
 <nav class="ctrl" id="ctrl" hidden aria-label="걷기 조작">
   <div class="grp" id="presets"><span class="lab">자리</span></div>
@@ -612,12 +641,18 @@ const smFb=gl.createFramebuffer(),smRb=gl.createRenderbuffer();gl.bindRenderbuff
 gl.bindFramebuffer(gl.FRAMEBUFFER,smFb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,smTex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,smRb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
 let LVP=null;
 const SUNOV=(()=>{const v=[-0.52,0.78,0.36],L=Math.hypot(...v);return v.map(x=>x/L);})();
-function renderShadow(center,half,list,sd){
-  const e=[center[0]+sd[0]*600,center[1]+sd[1]*600,center[2]+sd[2]*600];LVP=mul(ortho(half,1,1,1400),lookAt(e,center,[0,1,0]));
-  gl.bindFramebuffer(gl.FRAMEBUFFER,smFb);gl.viewport(0,0,SM,SM);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.useProgram(dpr_);gl.uniformMatrix4fv(DU.lvp,false,new Float32Array(LVP));gl.uniform3f(DU.off,0,0,0);
+const TA={tex:smTex,fb:smFb,lvp:null,key:''};
+function mkTarget(){const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,SM,SM,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);
+  const fb=gl.createFramebuffer(),rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,SM,SM);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return {tex,fb,lvp:null,key:''};}
+function renderShadow(center,half,list,sd,T){T=T||TA;
+  const e=[center[0]+sd[0]*600,center[1]+sd[1]*600,center[2]+sd[2]*600];const LM=mul(ortho(half,1,1,1400),lookAt(e,center,[0,1,0]));T.lvp=LM;if(T===TA)LVP=LM;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,T.fb);gl.viewport(0,0,SM,SM);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.useProgram(dpr_);gl.uniformMatrix4fv(DU.lvp,false,new Float32Array(LM));gl.uniform3f(DU.off,0,0,0);
   for(const [b,g] of list){if(!b||!b.n)continue;gl.uniform1f(DU.grow,g);gl.bindBuffer(gl.ARRAY_BUFFER,b.b);gl.enableVertexAttribArray(DA);gl.vertexAttribPointer(DA,3,gl.FLOAT,false,36,0);gl.drawArrays(gl.TRIANGLES,0,b.n);}
-  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(pr);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,smTex);gl.uniform1i(U.smap,0);}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(pr);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.tex);gl.uniform1i(U.smap,0);}
 function mkbuf(arr,old){const b=old?old.b:gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr.length?arr:[0,0,0,0,1,0,0,0,0]),gl.STATIC_DRAW);return {b,n:arr.length/9};}
 function bind(o){gl.bindBuffer(gl.ARRAY_BUFFER,o.b);for(const [k,i] of [['p',0],['n',3],['c',6]]){gl.enableVertexAttribArray(AT[k]);gl.vertexAttribPointer(AT[k],3,gl.FLOAT,false,36,i*4);}}
 gl.enable(gl.DEPTH_TEST);
@@ -877,11 +912,65 @@ function tourField(SC,head,step=1){const B=SC.bounds,pts=[];let vis=0;
     const y=SC.groundAt?SC.groundAt(x,z):0;if(sol.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1>y+0.5&&b.y0<y+1.6))continue;
     const e=[x,y+1.6,z],v=!bs.some(b=>tSegHits(e,head,b));pts.push([x,z,v]);if(v)vis++;}
   return {pts,vis,n:pts.length};}
+/* ================= 시점 투어: 걷는 사람과 두 시간 ================= */
+// 길(무게, 점들). 1분에 지나가는 사람 수 FLOW를 길의 무게로 나눠요. 같은 사람이 0.5초 넘게 120°·25m 안에서 머리를 보면 "눈에 띔" 1번.
+const FLOW={a:15,b:8,c:30},OFFS=[-0.6,0,0.6],STEP_S=0.4,TWO_H=7200;
+TOUR.a.routes={both:[
+  [3,[[-3,34],[-1,20],[0,2.5]]],[3,[[1,2.5],[2,20],[4,34]]],
+  [2,[[-70,33.6],[70,33.6]]],[2,[[70,34.2],[-70,34.2]]],
+  [1,[[-45,2.2],[45,2.2]]],[1,[[45,2.8],[-45,2.8]]],
+  [1.5,[[-40,33.6],[-22,25],[-1,3]]],[1,[[0,3],[-22,8],[-22,25],[-30,33.6],[-60,33.6]]],
+  [1.5,[[40,33.6],[20,30],[18,20],[1,3]]],[1,[[2,3],[19,9],[19,28],[40,34.2]]]]};
+TOUR.b.routes={both:[
+  [1,[[0.5,44],[-6.2,18],[-6.2,5],[0,3],[0,-12],[0,-24.5]]],[1,[[0,-12],[0,3],[6.2,5],[6.2,18],[0.5,44]]],
+  [2,[[2,44],[4.5,26],[-1,22],[-3,30],[-2,44]]],
+  [1.5,[[-1,44],[-6.2,16],[-6.2,6],[0,3.2],[6.2,6],[6.2,16],[1,44]]],
+  [0.5,[[0,3],[0,-1],[-11.5,-1],[-11.5,-24.5],[11.5,-24.5],[11.5,-1],[0,-1],[0,3]]]]};
+TOUR.c.routes={
+  design:[[3,[[-70,33],[70,33]]],[3,[[70,35.5],[-70,35.5]]],
+    [3,[[-6,35],[0,29],[0,21],[0,9],[0,-5],[-5,-20]]],
+    [2,[[-12,34],[-3.5,27.5],[-7.28,24.71],[-16.99,17.66],[-20,-10]]],
+    [2,[[12,34],[3.5,27.5],[7.28,24.71],[16.99,17.66],[22,-12]]],
+    [2,[[5,-20],[0.6,-5],[0.6,9],[0.6,21],[1,29],[8,35]]],
+    [1,[[-22,-12],[-17.3,17.3],[-7.6,24.4],[-3,28],[-14,35]]],
+    [1,[[-40,-8],[48,-4]]],[1,[[38,-16],[30,-2],[5,-12]]]],
+  now:[[3,[[-70,33],[70,33]]],[3,[[70,35.5],[-70,35.5]]],
+    [3,[[-14,36],[-13,30],[-13,16],[-10,-5],[-10,-20]]],
+    [2,[[-8,36],[-8,30],[-8,16],[-4,-20]]],
+    [2,[[-2,36],[-3,30],[-3,16],[0,-18]]],
+    [2,[[-6,-18],[-17,16],[-17,30],[-24,35.5]]],
+    [1,[[18,36],[18,30],[18,23],[10,16],[10,9],[12,-20]]],
+    [1,[[-40,-8],[48,-4]]],[1,[[38,-16],[30,-2],[5,-12]]]]};
+function seeded(n){let s=n%2147483647;if(s<=0)s+=2147483646;return ()=>{s=s*16807%2147483647;return (s-1)/2147483646;};}
+function liveSetup(sc,k,v){const RS=TOUR[k].routes[v]||TOUR[k].routes.both,gA=(x,z)=>sc.groundAt?sc.groundAt(x,z):0;
+  sc.routes=RS.map(([w,pts])=>{const cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    const L=cum[cum.length-1],n=Math.floor(L/STEP_S)+1;
+    const smp=OFFS.map(o=>{const a=new Float32Array(n*5);let j=1;for(let i=0;i<n;i++){const s=i*STEP_S;while(j<cum.length-1&&cum[j]<s)j++;
+      const sl=cum[j]-cum[j-1]||1,t=Math.min(1,(s-cum[j-1])/sl),[x0,z0]=pts[j-1],[x1,z1]=pts[j],dx=(x1-x0)/sl,dz=(z1-z0)/sl,x=x0+(x1-x0)*t-dz*o,z=z0+(z1-z0)*t+dx*o;
+      a[i*5]=x;a[i*5+1]=gA(x,z);a[i*5+2]=z;a[i*5+3]=dx;a[i*5+4]=dz;}return a;});
+    return {w,L,n,smp};});
+  const sw=sc.routes.reduce((a,r)=>a+r.w,0),rnd=seeded(k.charCodeAt(0)*7919+13),arr=[];
+  sc.routes.forEach((r,ri)=>{const lam=FLOW[k]*r.w/sw/60;let t=-r.L/1.15;for(;;){t+=-Math.log(1-rnd()*0.999999)/lam;if(t>TWO_H)break;arr.push({r:ri,t0:t,o:Math.floor(rnd()*OFFS.length),sp:1.15+rnd()*0.3});}});
+  sc.arr=arr;sc.prof={};}
+/* for every route and lane: where along it the walker sees this person's head, and where a 0.5 s look first completes */
+function profOf(sc,q){if(sc.prof[q.P.id])return sc.prof[q.P.id];const h=q.head,c60=Math.cos(TOUR_FOV/2);
+  const bs=sc.occl.filter(b=>Math.hypot(Math.max(b.x0-h[0],0,h[0]-b.x1),Math.max(b.z0-h[2],0,h[2]-b.z1))<TOUR_FACE+1);
+  return sc.prof[q.P.id]=sc.routes.map(r=>r.smp.map(a=>{const vis=new Uint8Array(r.n);let run=0,first=-1;
+    for(let i=0;i<r.n;i++){const x=a[i*5],y=a[i*5+1],z=a[i*5+2],ex=h[0]-x,ez=h[2]-z,d=Math.hypot(ex,ez);let v=0;
+      if(d<=TOUR_FACE&&d>0.9&&(ex*a[i*5+3]+ez*a[i*5+4])/d>=c60&&!bs.some(b=>tSegHits([x,y+1.6,z],h,b)))v=1;
+      vis[i]=v;if(v){run++;if(run>=3&&first<0)first=i;}else run=0;}
+    return {vis,first};}));}
+/* the moments, over two hours, at which someone walking past first notices this person */
+function twoHours(sc,q){const P=profOf(sc,q),out=[];for(const a of sc.arr){const f=P[a.r][a.o].first;if(f<0)continue;const tn=a.t0+f*STEP_S/a.sp;if(tn>=0&&tn<TWO_H)out.push(tn);}return out.sort((x,y)=>x-y);}
+function pedsAt(sc,t){const out=[];for(const a of sc.arr){const r=sc.routes[a.r],s=(t-a.t0)*a.sp;if(s<0||s>=r.L-STEP_S)continue;
+  const f=s/STEP_S,i=Math.floor(f),u=f-i,A=r.smp[a.o],k=i*5,k2=k+5;
+  out.push({a,i:u<0.5?i:i+1,x:A[k]+(A[k2]-A[k])*u,y:A[k+1]+(A[k2+1]-A[k+1])*u,z:A[k+2]+(A[k2+2]-A[k+2])*u,dx:A[k+3],dz:A[k+4]});}return out;}
+/* is this seat in shade (a straight line toward the sun is blocked) */
+function shadeOf(sc,q,sd){const p=[q.x,q.y+(q.sit?0.95:1.3),q.z],e=[p[0]+sd[0]*150,p[1]+sd[1]*150,p[2]+sd[2]*150];return sc.occl.some(b=>tSegHits(p,e,b));}
 
 const builders={a:()=>sceneA(),b:()=>sceneB(),c:()=>sceneC()};
 function loadScene(){resetStore();SC=builders[CUR]();SC.S=S;SC.solids=solids;SC.occl=occl;SC.people=people;SC.walkers=walkers;SC.piers=piers;SC.mini=mini2d;
-  tourSetup(SC,CUR,VAR,addSeat);for(const q of SC.personas)if(q.sit)SC.people.push({x:q.x,y:q.y,z:q.z,face:q.face,persona:q});
-  SC.walkers=SC.crowd.map(c=>[c.x,c.y,c.z]);SC.partners=SC.extraWalkers||[];
+  tourSetup(SC,CUR,VAR,addSeat);prepScene(SC,CUR,VAR);SC.walkers=[];
   for(const p of people)p.head=[p.x,p.y+1.17,p.z];bStatic=mkbuf(S,bStatic);buildShadow();lastN=-1;shadowDirty=true;}
 
 /* ================= panel ================= */
@@ -931,7 +1020,7 @@ function tween(obj,to,ms,done){const from={};for(const k in to)from[k]=obj[k];co
   anim=now=>{const k=Math.min(1,(now-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;for(const q in to)obj[q]=from[q]+(to[q]-from[q])*e;if(k>=1){anim=null;done&&done();}};}
 function withFade(fn){fade.classList.add('on');setTimeout(()=>{fn();requestAnimationFrame(()=>fade.classList.remove('on'));},reduce?0:260);}
 function setMode(m){MODE=m;document.body.classList.toggle('walk',m==='walk');document.body.classList.toggle('view',m==='view');hud.hidden=m!=='walk';ctrl.hidden=m!=='walk';thud.hidden=m!=='view';
-  if(m!=='view')TID=null;renderPanel();renderLabels();renderPins();
+  if(m!=='view'){TID=null;if(SPLIT)exitSplit(true);if(AUTO)setAuto(false);}renderPanel();renderLabels();renderPins();
   const hs='#'+(m==='over'?'all':m==='view'?'v-'+TID:CUR+(m==='walk'?'-walk':''));if(location.hash!==hs){try{history.replaceState(null,'','#'+hs.slice(1));}catch(e){}}}
 function toPlaza(k){
   if(k)CUR=k;
@@ -943,7 +1032,7 @@ function toOverview(){withFade(()=>{setMode('over');});}
 function toWalk(){withFade(()=>{setMode('walk');buildPresets();applyPreset(SC.start);});}
 function setVar(v){if(v===VAR)return;VAR=v;document.getElementById('v-now').setAttribute('aria-pressed',v==='now');document.getElementById('v-design').setAttribute('aria-pressed',v==='design');
   bPlz=mkbuf(ovPlazas(VAR),bPlz);grow=v==='design'?0:1;growT0=performance.now();shadowDirty=true;
-  if(MODE==='view'){const keep={x:cam.x,z:cam.z,yaw:cam.yaw,pitch:cam.pitch};loadScene();const q=curP();
+  if(MODE==='view'){if(SPLIT)exitSplit(true);const keep={x:cam.x,z:cam.z,yaw:cam.yaw,pitch:cam.pitch};loadScene();const q=curP();
     if(q){const same=Math.hypot(q.x-keep.x,q.z-keep.z)<0.3;Object.assign(cam,{x:q.x,z:q.z,yaw:same?keep.yaw:q.yaw,pitch:same?keep.pitch:q.pitch});walkG=q.y;cam.eyeH=q.sit?1.2:1.6;}
     computeTour();renderPanel();renderPins();drawTourMini();return;}
   if(MODE!=='over'){const keep={x:cam.x,z:cam.z,yaw:cam.yaw,pitch:cam.pitch};loadScene();if(MODE==='walk'){buildPresets();Object.assign(cam,keep);walkG=groundAt(cam.x,cam.z);}}
@@ -964,7 +1053,7 @@ function segHits(p,q,b){let t0=0,t1=1;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]];co
   for(let i=0;i<3;i++){if(Math.abs(d[i])<1e-9){if(p[i]<mn[i]||p[i]>mx[i])return false;}else{let a=(mn[i]-p[i])/d[i],c=(mx[i]-p[i])/d[i];if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false;}}
   return t1>0.001&&t0<0.985;}
 const FACE=25;
-function eyePos(){return [cam.x,walkG+cam.eyeH,cam.z];}
+function eyePos(){return [cam.x,cam.flyY!=null?cam.flyY:walkG+cam.eyeH,cam.z];}
 function computeSight(){const e=eyePos();let n=0;
   for(const p of SC.people){const d=Math.hypot(p.x-e[0],p.z-e[2]);p.vis=false;if(d<0.9||d>FACE)continue;p.vis=!SC.occl.some(b=>segHits(e,p.head,b));if(p.vis)n++;}return n;}
 const bStand=document.getElementById('b-stand'),bSit=document.getElementById('b-sit');
@@ -991,7 +1080,12 @@ function drawMini(){const B=SC.bounds,w=mini.width,h=mini.height;const sc=Math.m
 /* ================= input ================= */
 const keys={};
 addEventListener('keydown',e=>{if(e.target.closest('input'))return;
-  if(MODE==='view'){if(e.code==='ArrowRight'||e.code==='PageDown'){e.preventDefault();stepPersona(1);return;}if(e.code==='ArrowLeft'||e.code==='PageUp'){e.preventDefault();stepPersona(-1);return;}if(e.code==='Escape'){toPlaza();return;}}
+  if(MODE==='view'){const c=e.code;if(c!=='KeyP')setAuto(false);
+    if(c==='ArrowRight'||c==='PageDown'||c==='Space'||c==='Enter'){e.preventDefault();nextStep();return;}
+    if(c==='ArrowLeft'||c==='PageUp'||c==='Backspace'){e.preventDefault();prevStep();return;}
+    if(c==='ArrowDown'){e.preventDefault();stepPersona(1);return;}if(c==='ArrowUp'){e.preventDefault();stepPersona(-1);return;}
+    if(c==='KeyS'){SPLIT?exitSplit():enterSplit();return;}if(c==='KeyP'){setAuto(!AUTO);return;}
+    if(c==='Escape'){if(SPLIT)exitSplit();else toPlaza();return;}}
   keys[e.code]=true;if(MODE==='walk'&&e.code==='KeyC')setSit(cam.eyeH>1.4);
   if(MODE==='walk'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
@@ -1044,11 +1138,13 @@ function frame(now){
     if(MODE==='walk'){acc+=dt;}if(MODE==='walk'&&acc>0.08){acc=0;const n=computeSight();if(n!==lastN){lastN=n;const tot=SC.people.length;visEl.innerHTML=`${n} <small>/ ${tot}</small>`;barfill.style.width=(tot?n/tot*100:0)+'%';
       verdictEl.textContent=n===0?'모두 가려짐':n<=3?'거의 드러나지 않음':n<=8?'일부 드러남':'많이 드러남';verdictEl.style.color=n<=3?'#1E7A5B':n<=8?'#B07A0C':'#E0502A';}drawMini();}
   }
+  if(MODE==='view'&&SPLIT&&SC2){drawSplit(now);requestAnimationFrame(frame);return;}
+  if(MODE==='view'&&now-miniT>120){miniT=now;drawTourMini();}
   const useS=STYLE==='real';
   if(useS){const key=MODE==='over'?'over':'scene:'+CUR+VAR;
     if(MODE==='over'&&(shadowDirty||growT0||shadowKey!==key)){renderShadow([350,0,-220],240,[[VAR==='design'?bCtxDes:bCtxNow,1],[bPlz,grow]],SUNOV);shadowKey=key;shadowDirty=false;resize();}
     else if(MODE!=='over'&&(shadowDirty||shadowKey!==key)){const t=SC.aerial.t;renderShadow([t[0],0,t[2]],110,[[bStatic,1]],sunDir);shadowKey=key;shadowDirty=false;resize();}}
-  gl.uniform1f(U.useS,useS?1:0);if(LVP)gl.uniformMatrix4fv(U.lvp,false,new Float32Array(LVP));
+  gl.uniform1f(U.useS,useS?1:0);if(LVP)gl.uniformMatrix4fv(U.lvp,false,new Float32Array(LVP));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,TA.tex);
   vpLast=vp;gl.uniformMatrix4fv(U.vp,false,new Float32Array(vp));gl.uniform3fv(U.sun,MODE==='over'?SUNOV:sunDir);gl.uniform3fv(U.eye,eye);
   if(MODE==='over'){
     if(growT0){const k=Math.min(1,(now-growT0)/(reduce?1:900));grow=VAR==='design'?(1-Math.pow(1-k,3)):1;if(k>=1)growT0=0;}
@@ -1058,83 +1154,120 @@ function frame(now){
     if(hover){const Z=ZONES[hover];const arr=[];polyFlat(arr,Z.poly,0.12,Z.col);const tb=mkbuf(arr);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.alpha,0.35);drawBuf(tb,1,1);gl.disable(gl.BLEND);gl.uniform1f(U.alpha,1);gl.deleteBuffer(tb.b);}
     placeLabels(vp);
   }else{
-    drawBuf(bStatic,1,1);
-    if(STYLE!=='real'&&bShadow&&bShadow.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.alpha,0.22);gl.uniform1f(U.unlit,1);drawBuf(bShadow,1,1);gl.disable(gl.BLEND);gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);}
-    gl.uniform1f(U.sat,1);bind(bPerson);
-    const RED=[0.88,0.31,0.16],TQ=MODE==='view'&&TV?TV.q:null,PC=PCOL[CUR],SHOWP=MODE!=='walk';
-    for(const p of SC.people){if(p.persona&&p.persona===TQ)continue;const a=Math.atan2(-p.face[0],p.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
-      const col=p.persona&&SHOWP?PC:(MODE==='walk'&&p.vis)||(TQ&&!TQ.sit&&TV.sees.has(p))?RED:C.person;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bPerson.n);}
-    bind(bWalker);
-    SC.walkers.forEach(([x,y,z],i)=>{const cr=SC.crowd[i];const a=cr?Math.atan2(-cr.dx,cr.dz):0;gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,x,y,z);const col=TQ&&TQ.sit&&cr&&TV.seen.has(cr)?RED:C.walker;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);});
-    for(const q of SC.personas){if(q.sit||q===TQ)continue;const a=Math.atan2(-q.face[0],q.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,q.x,q.y,q.z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
-    for(const [x,y,z] of SC.partners||[]){gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,x,y,z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
-    gl.uniform2f(U.rot,1,0);placePins(vp);
-    gl.uniform3f(U.off,0,0,0);gl.uniform4f(U.tint,0,0,0,0);
+    drawScene(SC,bStatic,bShadow,TV,now);placePins(vp);
   }
   requestAnimationFrame(frame);
 }
 /* ================= 시점 투어: 화면 ================= */
 const ORDER=PERSONAS.map(p=>p.id),PBY={};for(const p of PERSONAS)PBY[p.id]=p;
 const PCOL={a:hex('#2F55D4'),b:hex('#C4452F'),c:hex('#1E8A63')};
-const pn=(P,k='name')=>(P[VAR]&&P[VAR][k])||(k==='short'&&P[VAR]&&P[VAR].name)||P[k];
+const pn=(P,k='name',v=VAR)=>(P[v]&&P[v][k])||(k==='short'&&P[v]&&P[v].name)||P[k];
 const numIn=id=>PERSONAS.filter(p=>p.p===PBY[id].p).findIndex(p=>p.id===id)+1;
-let TID=null,TV=null;const TSTAT={};
+let TID=null,TV=null,TV2=null,SC2=null,SPLIT=false,AUTO=false,autoT=0,miniT=0;const TSTAT={},LIVE0=performance.now();
+const liveT=now=>((now-LIVE0)/1000+900)%TWO_H;
 const thud=document.getElementById('thud'),tmini=document.getElementById('tmini'),tx2=tmini.getContext('2d'),tlegend=document.getElementById('tlegend'),tpos=document.getElementById('t-pos');
+const splitui=document.getElementById('splitui'),capL=document.getElementById('capL'),capR=document.getElementById('capR'),sname=document.getElementById('sname');
 function addSeat(x0,y0,z0,x1,y1,z1){box(S,x0,y0,z0,x1,y1,z1,C.stoneBench,{occ:false});}
-/* build a scene for one variant without touching the one on screen (for the 지금/설계 numbers) */
-function snapshot(k,v){const keep={S,solids,occl,people,walkers,piers,mini2d},kv=VAR;
-  resetStore();VAR=v;let sc;try{sc=builders[k]();sc.S=S;sc.solids=solids;sc.occl=occl;sc.people=people;tourSetup(sc,k,v,addSeat);}finally{VAR=kv;({S,solids,occl,people,walkers,piers,mini2d}=keep);}
-  for(const p of sc.people)p.head=p.head||[p.x,p.y+1.17,p.z];return sc;}
-function statOf(sc,id){const q=sc.personas.find(o=>o.P.id===id);const f=tourField(sc,q.head);return {pct:f.n?Math.round(f.vis/f.n*100):0,seen:tourSeenBy(sc,q.head,q.eye).length,crowd:sc.crowd.length};}
+function prepScene(sc,k,v){sc.v=v;for(const q of sc.personas)if(q.sit)sc.people.push({x:q.x,y:q.y,z:q.z,face:q.face,persona:q});
+  for(const p of sc.people)p.head=p.head||[p.x,p.y+1.17,p.z];sc.partners=sc.extraWalkers||[];liveSetup(sc,k,v);}
+/* build a scene for one variant without touching the one on screen */
+function snapshot(k,v){const keep={S,solids,occl,people,walkers,piers,mini2d},kv=VAR;let sc;
+  resetStore();VAR=v;try{sc=builders[k]();sc.S=S;sc.solids=solids;sc.occl=occl;sc.people=people;sc.mini=mini2d;sc.piers=piers;tourSetup(sc,k,v,addSeat);}finally{VAR=kv;({S,solids,occl,people,walkers,piers,mini2d}=keep);}
+  prepScene(sc,k,v);return sc;}
+function statOf(sc,id){const q=sc.personas.find(o=>o.P.id===id),f=tourField(sc,q.head);
+  return {pct:f.n?Math.round(f.vis/f.n*100):0,shade:shadeOf(sc,q,sunDir),times:q.sit?twoHours(sc,q):null,
+    sees:tourSees(sc,q.eye,q.yaw,sc.people.filter(p=>p.persona!==q)).length};}
 function stats(id){if(TSTAT[id])return TSTAT[id];const k=PBY[id].p,o={};
-  for(const v of ['design','now']){const sc=(v===VAR&&CUR===k&&SC&&SC.personas)?SC:snapshot(k,v);o[v]=statOf(sc,id);}
+  for(const v of ['design','now']){const sc=(SC&&CUR===k&&SC.v===v)?SC:(SC2&&CUR===k&&SC2.v===v)?SC2:snapshot(k,v);o[v]=statOf(sc,id);}
   return TSTAT[id]=o;}
-function curP(){return SC&&SC.personas?SC.personas.find(o=>o.P.id===TID):null;}
-function computeTour(){const q=curP();if(!q){TV=null;return;}
-  const seen=tourSeenBy(SC,q.head,q.eye);
-  const others=SC.people.filter(p=>p.persona!==q);
-  const sees=tourSees(SC,q.eye,q.yaw,others);
-  const field=tourField(SC,q.head);
-  const pr=PAIRS[TID]?SC.personas.find(o=>o.P.id===PAIRS[TID]):null;let pair=null;
+function tvFor(sc,id){const q=sc.personas.find(o=>o.P.id===id);if(!q)return null;
+  const sees=new Set(tourSees(sc,q.eye,q.yaw,sc.people.filter(p=>p.persona!==q)));
+  const hid=new Set(sc.personas.filter(o=>o!==q&&sc.occl.some(b=>tSegHits(q.eye,o.head,b))).map(o=>o.P.id));
+  const pr=PAIRS[id]?sc.personas.find(o=>o.P.id===PAIRS[id]):null;let pair=null;
   if(pr){const dx=pr.x-q.x,dz=pr.z-q.z,d=Math.hypot(dx,dz),fx=Math.sin(q.yaw),fz=-Math.cos(q.yaw);
-    pair={q:pr,d,inView:d<=TOUR_FACE&&(dx*fx+dz*fz)/d>=Math.cos(TOUR_FOV/2),blocked:SC.occl.some(b=>tSegHits(q.eye,pr.head,b)),back:SC.occl.some(b=>tSegHits(pr.eye,q.head,b))};}
-  const hid=new Set(SC.personas.filter(o=>o!==q&&SC.occl.some(b=>tSegHits(q.eye,o.head,b))).map(o=>o.P.id));
-  TV={q,hid,seen:new Set(seen),sees:new Set(sees),rays:tourRays(SC,q.eye),field,pair,st:stats(TID)};}
-function enterView(id){TID=id;const q=curP();if(!q)return;
-  Object.assign(cam,{x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch});walkG=q.y;cam.eyeH=q.sit?1.2:1.6;
-  computeTour();setMode('view');drawTourMini();}
-function toPersona(id){const P=PBY[id];if(!P)return;
-  if(MODE==='view'&&CUR===P.p){withFade(()=>enterView(id));return;}
-  withFade(()=>{CUR=P.p;loadScene();fitPlaza();enterView(id);});}
+    pair={q:pr,d,inView:d<=TOUR_FACE&&(dx*fx+dz*fz)/d>=Math.cos(TOUR_FOV/2),blocked:sc.occl.some(b=>tSegHits(q.eye,pr.head,b))};}
+  return {q,sees,hid,pair};}
+function curP(){return SC&&SC.personas?SC.personas.find(o=>o.P.id===TID):null;}
+function computeTour(){TV=tvFor(SC,TID);if(!TV)return;TV.rays=tourRays(SC,TV.q.eye);TV.field=tourField(SC,TV.q.head);TV.st=stats(TID);}
+function setVarFlag(v){VAR=v;document.getElementById('v-now').setAttribute('aria-pressed',v==='now');document.getElementById('v-design').setAttribute('aria-pressed',v==='design');bPlz=mkbuf(ovPlazas(VAR),bPlz);grow=1;growT0=0;shadowDirty=true;}
+function placeCam(q){Object.assign(cam,{x:q.x,z:q.z,yaw:q.yaw,pitch:q.pitch,flyY:null});walkG=q.y;cam.eyeH=q.sit?1.2:1.6;}
+function enterView(id){TID=id;const q=curP();if(!q)return;placeCam(q);computeTour();setMode('view');drawTourMini();}
+/* move to a person: fly inside the same plaza, fade across plazas; a new person always starts at 설계 후 */
+function toPersona(id){const P=PBY[id];if(!P)return;if(SPLIT)exitSplit(true);
+  if(MODE==='view'&&CUR===P.p&&VAR==='design'&&!reduce){flyTo(id);return;}
+  withFade(()=>{if(VAR!=='design')setVarFlag('design');CUR=P.p;loadScene();fitPlaza();enterView(id);});}
+function flyTo(id){const from=eyePos(),fy=cam.yaw,fp=cam.pitch;TID=id;const q=curP();if(!q)return;
+  const to=[q.x,q.y+(q.sit?1.2:1.6),q.z],dist=Math.hypot(to[0]-from[0],to[2]-from[2]);
+  const mid=[(from[0]+to[0])/2,Math.max(from[1],to[1])+5+dist*0.45,(from[2]+to[2])/2];
+  let dy=q.yaw-fy;dy=Math.atan2(Math.sin(dy),Math.cos(dy));
+  computeTour();setMode('view');const t0=performance.now(),ms=1500+Math.min(900,dist*25);
+  anim=now=>{const k=Math.min(1,(now-t0)/ms),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,u=1-e;
+    cam.x=u*u*from[0]+2*u*e*mid[0]+e*e*to[0];cam.z=u*u*from[2]+2*u*e*mid[2]+e*e*to[2];cam.flyY=u*u*from[1]+2*u*e*mid[1]+e*e*to[1];
+    cam.yaw=fy+dy*e;cam.pitch=fp+(q.pitch-fp)*e-0.75*Math.sin(Math.PI*e);
+    if(k>=1){anim=null;placeCam(q);drawTourMini();}};}
 function stepPersona(d){const i=ORDER.indexOf(TID);toPersona(ORDER[(i+d+ORDER.length)%ORDER.length]);}
-document.getElementById('t-prev').onclick=()=>stepPersona(-1);document.getElementById('t-next').onclick=()=>stepPersona(1);
+/* presentation sequence: 설계 후 → 지금과 나란히 → next person */
+function nextStep(){if(MODE!=='view'){toPersona(ORDER[0]);return;}if(!SPLIT)enterSplit();else stepPersona(1);}
+function prevStep(){if(MODE!=='view')return;if(SPLIT)exitSplit();else stepPersona(-1);}
+function setAuto(on){AUTO=on;autoT=performance.now();document.querySelectorAll('[data-auto]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'❚❚ 멈춤':'▶ 자동';});}
+setInterval(()=>{if(AUTO&&MODE==='view'&&!anim&&performance.now()-autoT>(SPLIT?7000:5000)){autoT=performance.now();nextStep();}},250);
+let TB=null;
+function enterSplit(){if(MODE!=='view'||SPLIT||anim)return;const v2=VAR==='design'?'now':'design';SC2=snapshot(CUR,v2);SC2.bStatic=mkbuf(SC2.S);TV2=tvFor(SC2,TID);
+  if(!TB)TB=mkTarget();TB.key='';SPLIT=true;document.body.classList.add('split');splitui.hidden=false;renderSplitUI();}
+function exitSplit(quiet){if(!SPLIT)return;SPLIT=false;if(SC2&&SC2.bStatic)gl.deleteBuffer(SC2.bStatic.b);SC2=null;TV2=null;document.body.classList.remove('split');splitui.hidden=true;
+  if(!quiet){renderPanel();renderPins();drawTourMini();}}
+function capHTML(v,tv){const q=tv.q,st=TV.st[v],nm=pn(q.P,'name',v);
+  const lines=q.sit?`<div class="cnum"><b>${st.times.length}</b>번<small>두 시간 동안 눈에 띈 횟수</small></div><div class="crow"><span>보이는 자리 ${st.pct}%</span><span class="chip ${st.shade?'shade':'sun'}">${st.shade?'그늘':'햇빛'}</span></div>`
+    :`<div class="cnum"><b>${tv.sees.size}</b>명<small>눈에 들어온 앉은 사람</small></div>${tv.pair?`<div class="crow"><span class="status" style="--c:${tv.pair.blocked?'#1E7A5B':'#E0502A'}">${pn(tv.pair.q.P,'short',v)} ${tv.pair.blocked?'가려짐':tv.pair.inView?'보임':'시야 밖'}</span></div>`:''}`;
+  return `<div class="ceb">${v==='now'?'지금':'설계 후'}</div><div class="cname">${nm}</div>${lines}`;}
+function renderSplitUI(){if(!SPLIT)return;const tvN=VAR==='now'?TV:TV2,tvD=VAR==='now'?TV2:TV;
+  capL.innerHTML=capHTML('now',tvN);capR.innerHTML=capHTML('design',tvD);splitui.style.setProperty('--k',K[CUR]);
+  sname.innerHTML=`<b>${D[CUR].L}</b>${numIn(TID)} / ${PERSONAS.filter(p=>p.p===CUR).length}`;}
+document.getElementById('s-prev').onclick=()=>{setAuto(false);prevStep();};document.getElementById('s-next').onclick=()=>{setAuto(false);nextStep();};
+document.getElementById('s-exit').onclick=()=>{setAuto(false);exitSplit();};
+document.getElementById('t-prev').onclick=()=>{setAuto(false);stepPersona(-1);};document.getElementById('t-next').onclick=()=>{setAuto(false);stepPersona(1);};
+document.querySelectorAll('[data-auto]').forEach(b=>b.onclick=()=>{if(MODE!=='view')return;setAuto(!AUTO);});
 
-/* panel for one person */
-function viewPanelHTML(){const q=TV&&TV.q;if(!q)return '';const P=q.P,d=D[CUR],st=TV.st,cur=VAR,alt=VAR==='design'?'now':'design';
-  const vn={design:'설계 후',now:'지금'};
-  const seat=q.sit?'앉은 눈높이 1.2m':'선 눈높이 1.6m';
-  let see=`<p>${seat}에서 바라본 장면이에요. 드래그하면 고개를 돌릴 수 있어요.</p>`;
-  if(!q.sit){const k=TV.sees.size;see+=`<p>앞쪽 120° 안에서 앉아 있는 사람 <b>${k}명</b>이 눈에 들어와요. 화면과 평면에 붉게 표시했어요.</p>`;}
-  if(TV.pair&&!q.sit){const pp=TV.pair;const hid=pp.blocked||!pp.inView;
-    see+=`<p class="status" style="--c:${hid?'#1E7A5B':'#E0502A'}">${pn(pp.q.P,'short')}: ${pp.blocked?'가려져 보이지 않아요':pp.inView?'보여요':'시야 밖이에요'}</p>`;}
-  let hide;
-  if(q.sit){hide=`<div class="big2">${st[cur].pct}%<small>광장에서 이 사람이 보이는 자리</small></div>
-      <div class="meter">${['design','now'].map(v=>`<div class="mrow ${v===cur?'cur':''}"><small>${v==='design'?'설계':'지금'}</small><span class="mb"><i style="width:${st[v].pct}%"></i></span><b>${st[v].pct}%</b></div>`).join('')}</div>
-      <p>25m 안에서 선 사람의 눈(1.6m)으로 이 사람 머리가 보이는 자리의 비율이에요. 평면의 붉은 점이 그 자리예요. 지나가는 행인 ${st[cur].crowd}명 중에서는 <b>${st[cur].seen}명</b>의 눈에 들어와요(붉은 선).</p>`;}
-  else hide=`<p>평면의 밝은 면이 이 사람 눈높이에서 트인 범위, 회색이 기둥·벽·핀에 막힌 방향이에요.${TV.pair?` ${pn(TV.pair.q.P,'short')}까지의 시선은 평면에 ${TV.pair.blocked?'회색 점선(막힘)':'붉은 선(보임)'}으로 그렸어요.`:''}</p>`;
+/* panel: numbers only, the words live in the slides */
+function meter(rows){return `<div class="meter">${rows.map(([lab,val,max,txt,cur])=>`<div class="mrow ${cur?'cur':''}"><small>${lab}</small><span class="mb"><i style="width:${max?val/max*100:0}%"></i></span><b>${txt}</b></div>`).join('')}</div>`;}
+function viewPanelHTML(){const q=TV&&TV.q;if(!q)return '';const P=q.P,d=D[CUR],st=TV.st,cur=VAR;
+  let body;
+  if(q.sit){const nD=st.design.times.length,nN=st.now.times.length;
+    body=`<div class="sec"><h3>두 시간 동안 눈에 띈 횟수</h3><canvas id="tchart" width="680" height="300" aria-label="두 시간 동안 눈에 띈 횟수, 설계 후 ${nD}번, 지금 ${nN}번"></canvas>
+      <div class="cnt"><span class="d"><i></i>설계 후 <b>${nD}</b>번</span><span class="n"><i></i>지금 <b>${nN}</b>번</span><button class="btn" id="replay" aria-label="다시 재생">↻</button></div></div>
+      <div class="sec"><h3>이 사람이 보이는 자리</h3>${meter([['설계 후',st.design.pct,100,st.design.pct+'%',cur==='design'],['지금',st.now.pct,100,st.now.pct+'%',cur==='now']])}</div>
+      <div class="sec"><h3>앉은 자리</h3><div class="chips"><span class="chip ${st.design.shade?'shade':'sun'}">설계 후 · ${st.design.shade?'그늘':'햇빛'}</span><span class="chip ${st.now.shade?'shade':'sun'}">지금 · ${st.now.shade?'그늘':'햇빛'}</span></div></div>`;}
+  else{const mx=Math.max(1,st.design.sees,st.now.sees);
+    body=`<div class="sec"><h3>눈에 들어온 앉은 사람 · 앞쪽 120°, 25m</h3>${meter([['설계 후',st.design.sees,mx,st.design.sees+'명',cur==='design'],['지금',st.now.sees,mx,st.now.sees+'명',cur==='now']])}</div>
+      ${TV.pair?`<p class="status" style="--c:${TV.pair.blocked?'#1E7A5B':'#E0502A'}">${pn(TV.pair.q.P,'short')} · ${TV.pair.blocked?'가려짐':TV.pair.inView?'보임':'시야 밖'}</p>`:''}`;}
   const pr=PAIRS[P.id]?PBY[PAIRS[P.id]]:null;
   return `<button class="back" id="back">← 광장 보기</button>
     <div class="who"><div class="eb">${d.L} · ${d.name} · ${numIn(P.id)} / ${PERSONAS.filter(p=>p.p===CUR).length}</div><h2>${pn(P)}</h2></div>
-    <div class="vseg" role="group" aria-label="같은 자리, 지금과 설계"><button data-v="now" aria-pressed="${cur==='now'}">지금</button><button data-v="design" aria-pressed="${cur==='design'}">설계 후</button></div>
-    <div class="sec"><h3>어떻게 쓰는지 · ${vn[cur]}</h3><p>${P.use[cur]}</p></div>
-    <div class="sec"><h3>보이는 것</h3>${see}</div>
-    <div class="sec"><h3>${q.sit?'얼마나 드러나나':'가려지는 것'}</h3>${hide}</div>
-    ${pr?`<button class="pairgo" id="pairgo"><span>${q.sit?'이 사람을 지나치는 눈으로':'이 사람이 지나친 자리로'} · ${pn(pr,'short')}</span><span aria-hidden="true">→</span></button>`:''}
-    <p class="note">계산은 시선이 기둥·벽·핀·단에 막히는지만 따져요. 그늘, 재료, 명암의 효과는 들어 있지 않아요. 사람과 행인의 자리는 발표용으로 놓은 가정이에요.</p>`;}
-function wireViewPanel(){panel.querySelector('#back').onclick=()=>toPlaza();
+    <div class="vrow"><div class="vseg" role="group" aria-label="같은 자리, 지금과 설계"><button data-v="now" aria-pressed="${cur==='now'}">지금</button><button data-v="design" aria-pressed="${cur==='design'}">설계 후</button></div><button class="btn" id="splitgo">나란히 보기</button></div>
+    ${body}
+    ${pr?`<button class="pairgo" id="pairgo"><span>${pn(pr,'short')}의 눈으로</span><span aria-hidden="true">→</span></button>`:''}
+    <p class="note">가정: 1분에 지나가는 사람 A ${FLOW.a} · B ${FLOW.b} · C ${FLOW.c}명. 앞쪽 120°, 25m 안에서 0.5초 넘게 보이면 1번. 시선은 기둥·벽·핀·단에만 막혀요.</p>`;}
+function wireViewPanel(){panel.querySelector('#back').onclick=()=>{setAuto(false);toPlaza();};
   panel.querySelectorAll('.vseg button').forEach(b=>b.onclick=()=>setVar(b.dataset.v));
-  const g=panel.querySelector('#pairgo');if(g)g.onclick=()=>toPersona(PAIRS[TID]);}
-function personaListHTML(k){return `<div class="sec"><h3>누구의 눈으로 볼까</h3><p>사람을 누르면 그 사람의 자리와 눈높이로 옮겨 가요. 모형 위의 이름표를 눌러도 돼요.</p></div>
+  panel.querySelector('#splitgo').onclick=()=>enterSplit();
+  const g=panel.querySelector('#pairgo');if(g)g.onclick=()=>toPersona(PAIRS[TID]);
+  const r=panel.querySelector('#replay');if(r)r.onclick=()=>playChart();
+  if(panel.querySelector('#tchart'))playChart();}
+let chartA=0;
+function playChart(){const t0=performance.now(),id=++chartA,ms=reduce?1:2800;const step=now=>{if(id!==chartA)return;const k=Math.min(1,(now-t0)/ms);drawChart(k);if(k<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
+function drawChart(k){const cvc=panel.querySelector('#tchart');if(!cvc||!TV||!TV.st)return;const c=cvc.getContext('2d'),w=cvc.width,h=cvc.height,st=TV.st;
+  const L=64,R=16,T=40,B=40,pw=w-L-R,ph=h-T-B,tEnd=k*TWO_H,ff=getComputedStyle(document.body).fontFamily;const max=Math.max(10,st.now.times.length,st.design.times.length);
+  const nice=[10,20,50,100,200,500,1000,2000,5000],top=nice.find(n=>n>=max)||max;
+  c.clearRect(0,0,w,h);c.font='500 20px '+ff;c.fillStyle='#5B6168';c.strokeStyle='#D3D6D9';c.lineWidth=1;
+  for(const f of [0,0.5,1]){const y=T+ph*(1-f);c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.textAlign='right';c.textBaseline='middle';c.fillText(String(Math.round(top*f)),L-8,y);}
+  c.textAlign='center';c.textBaseline='top';[['0',0],['1시간',0.5],['2시간',1]].forEach(([s,f])=>c.fillText(s,Math.min(w-R-24,Math.max(L+8,L+pw*f)),T+ph+10));
+  const line=(times,col,wid)=>{c.strokeStyle=col;c.lineWidth=wid;c.beginPath();c.moveTo(L,T+ph);let n=0;for(const t of times){if(t>tEnd)break;const x=L+pw*t/TWO_H;c.lineTo(x,T+ph*(1-n/top));n++;c.lineTo(x,T+ph*(1-n/top));}
+    const xe=L+pw*tEnd/TWO_H;c.lineTo(xe,T+ph*(1-n/top));c.stroke();c.fillStyle=col;c.beginPath();c.arc(xe,T+ph*(1-n/top),5,0,7);c.fill();return n;};
+  const nN=line(st.now.times,'#E0502A',3),nD=line(st.design.times,'#15181B',3);
+  const mm=Math.floor(tEnd/60);c.fillStyle='#15181B';c.font='600 26px '+ff;c.textAlign='left';c.textBaseline='top';
+  c.fillText(`${Math.floor(mm/60)}:${String(mm%60).padStart(2,'0')}`,L,0);
+  c.font='500 20px '+ff;c.textAlign='right';c.fillStyle='#5B6168';c.fillText(`설계 후 ${nD} · 지금 ${nN}`,w-R,4);}
+function personaListHTML(k){return `<div class="sec"><h3>누구의 눈으로 볼까</h3></div>
   <div class="plist2">${PERSONAS.filter(p=>p.p===k).map((p,i)=>`<button data-t="${p.id}" style="--k:${K[k]}"><b>${i+1}</b><span>${pn(p)}</span><i>${p.pose==='sit'?'앉음':'걷는 중'}</i></button>`).join('')}</div>`;}
 function wirePersonaList(){panel.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>toPersona(b.dataset.t));}
 
@@ -1157,40 +1290,67 @@ function pickPersona(ev){if(!vpLast||!SC||!SC.personas)return null;const r=cv.ge
     const d=Math.hypot((x+1)/2*r.width-(ev.clientX-r.left),(1-y)/2*r.height-(ev.clientY-r.top));if(d<bd){bd=d;best=q.P.id;}}
   return best;}
 
-/* plan: open view (bright), blocked directions (grey), spots that see this person (red dots), passers-by who see them (red lines) */
-function drawTourMini(){if(!TV)return;const q=TV.q,w=tmini.width,h=tmini.height,R=TOUR_FACE+2,sc=w/(2*R);
+/* one scene into the current viewport: model, seated people, walkers on their routes, the persons of the tour */
+function drawScene(sc,bS,bSh,tv,now){
+  drawBuf(bS,1,1);
+  if(STYLE!=='real'&&bSh&&bSh.n){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.uniform1f(U.alpha,0.22);gl.uniform1f(U.unlit,1);drawBuf(bSh,1,1);gl.disable(gl.BLEND);gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);}
+  gl.uniform1f(U.sat,1);bind(bPerson);
+  const RED=[0.88,0.31,0.16],TQ=MODE==='view'&&tv?tv.q:null,PC=PCOL[CUR],SHOWP=MODE!=='walk';
+  for(const p of sc.people){if(p.persona&&p.persona===TQ)continue;const a=Math.atan2(-p.face[0],p.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
+    const col=p.persona&&SHOWP?PC:(MODE==='walk'&&p.vis)||(TQ&&!TQ.sit&&tv.sees.has(p))?RED:C.person;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bPerson.n);}
+  bind(bWalker);const prof=TQ&&TQ.sit?profOf(sc,TQ):null;
+  for(const p of pedsAt(sc,liveT(now))){const a=Math.atan2(-p.dx,p.dz);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,p.x,p.y,p.z);
+    const col=prof&&prof[p.a.r][p.a.o].vis[p.i]?RED:C.walker;gl.uniform4f(U.tint,col[0],col[1],col[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+  for(const q of sc.personas){if(q.sit||q===TQ)continue;const a=Math.atan2(-q.face[0],q.face[1]);gl.uniform2f(U.rot,Math.cos(a),Math.sin(a));gl.uniform3f(U.off,q.x,q.y,q.z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+  for(const [x,y,z] of sc.partners||[]){gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,x,y,z);const pc=SHOWP?PC:C.walker;gl.uniform4f(U.tint,pc[0],pc[1],pc[2],1);gl.drawArrays(gl.TRIANGLES,0,bWalker.n);}
+  gl.uniform2f(U.rot,1,0);gl.uniform3f(U.off,0,0,0);gl.uniform4f(U.tint,0,0,0,0);}
+/* 지금 | 설계 후, same person, same gaze; side by side (stacked on a tall screen) */
+function drawSplit(now){const W=cv.width,H=cv.height,stack=H>W,useS=STYLE==='real';
+  if(useS){const key='scene:'+CUR+VAR;if(shadowDirty||shadowKey!==key){const t=SC.aerial.t;renderShadow([t[0],0,t[2]],110,[[bStatic,1]],sunDir);shadowKey=key;shadowDirty=false;}
+    const k2='scene:'+CUR+SC2.v;if(TB.key!==k2){const t=SC2.aerial.t;renderShadow([t[0],0,t[2]],110,[[SC2.bStatic,1]],sunDir,TB);TB.key=k2;}resize();}
+  const left=VAR==='now'?SC:SC2,right=VAR==='now'?SC2:SC;const dyaw=cam.yaw-TV.q.yaw,dp=cam.pitch-TV.q.pitch;
+  gl.enable(gl.SCISSOR_TEST);
+  [[left,0],[right,1]].forEach(([sc,i])=>{const tv=sc===SC?TV:TV2,q=tv.q;
+    const vx=stack?0:Math.floor(W/2)*i,vy=stack?(i?0:Math.floor(H/2)):0,vw=stack?W:Math.floor(W/2),vh=stack?Math.floor(H/2):H;
+    gl.viewport(vx,vy,vw,vh);gl.scissor(vx,vy,vw,vh);
+    const eye=[q.x,q.y+(q.sit?1.2:1.6),q.z],yw=q.yaw+dyaw,pt=Math.max(-1.2,Math.min(1.2,q.pitch+dp)),d=[Math.cos(pt)*Math.sin(yw),Math.sin(pt),-Math.cos(pt)*Math.cos(yw)];
+    const vp=mul(persp(stack?0.95:1.05,vw/vh,0.1,600),lookAt(eye,[eye[0]+d[0],eye[1]+d[1],eye[2]+d[2]],[0,1,0]));
+    const T=sc===SC?TA:TB;gl.uniform1f(U.useS,useS?1:0);if(T.lvp){gl.uniformMatrix4fv(U.lvp,false,new Float32Array(T.lvp));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.tex);}
+    gl.uniformMatrix4fv(U.vp,false,new Float32Array(vp));gl.uniform3fv(U.sun,sunDir);gl.uniform3fv(U.eye,eye);gl.uniform2f(U.fogR,70,230);
+    drawScene(sc,sc===SC?bStatic:sc.bStatic,sc===SC?bShadow:null,tv,now);});
+  gl.disable(gl.SCISSOR_TEST);gl.viewport(0,0,W,H);vpLast=null;}
+
+/* plan: open view (bright), blocked directions (grey), spots that see this person (red dots), walkers who see them right now (red) */
+function drawTourMini(){if(!TV||!TV.rays||SPLIT)return;const q=TV.q,w=tmini.width,h=tmini.height,R=TOUR_FACE+2,sc=w/(2*R);
   const mp=(x,z)=>[w/2+(x-q.x)*sc,h/2+(z-q.z)*sc];const c=tx2;
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.fillStyle='#F1F1EE';c.fillRect(0,0,w,h);
   for(const it of SC.mini){if(it[0]==='r'){const a=mp(it[1],it[2]),b=mp(it[3],it[4]);c.fillStyle=it[5];c.fillRect(a[0],a[1],b[0]-a[0],b[1]-a[1]);}
     else if(it[0]==='c'||it[0]==='o'){const p=mp(it[1],it[2]);c.beginPath();c.arc(p[0],p[1],it[3]*sc,0,7);if(it[0]==='c'){c.fillStyle=it[4];c.fill();}else{c.strokeStyle=it[4];c.lineWidth=1.5;c.stroke();}}
     else if(it[0]==='l'){const a=mp(it[1],it[2]),b=mp(it[3],it[4]);c.strokeStyle=it[5];c.lineWidth=it[6]||2;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}}
-  // shade everything grey, then light up what the eye can reach
   c.fillStyle='rgba(60,64,70,.34)';c.fillRect(0,0,w,h);
   c.save();c.beginPath();const n=TV.rays.length;for(let i=0;i<n;i++){const a=i/n*Math.PI*2,t=TV.rays[i],p=mp(q.x+Math.sin(a)*t,q.z-Math.cos(a)*t);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);}c.closePath();c.clip();
   c.fillStyle='rgba(255,255,255,.62)';c.fillRect(0,0,w,h);c.restore();
-  // walls, piers and fins at eye level
   c.fillStyle='#4E5359';for(const b of SC.occl){if(b.y1-b.y0<0.8||b.y0>q.eye[1]+0.6||b.y1<q.y+0.3)continue;const a=mp(b.x0,b.z0),e=mp(b.x1,b.z1);if(e[0]<0||a[0]>w||e[1]<0||a[1]>h)continue;c.fillRect(a[0],a[1],Math.max(1.2,e[0]-a[0]),Math.max(1.2,e[1]-a[1]));}
-  // 25 m ring and 120° view
   const e0=mp(q.x,q.z);c.strokeStyle='rgba(20,23,26,.35)';c.setLineDash([5,5]);c.lineWidth=1.2;c.beginPath();c.arc(e0[0],e0[1],TOUR_FACE*sc,0,7);c.stroke();
   c.beginPath();for(const a of [q.yaw-TOUR_FOV/2,q.yaw+TOUR_FOV/2]){const p=mp(q.x+Math.sin(a)*TOUR_FACE,q.z-Math.cos(a)*TOUR_FACE);c.moveTo(e0[0],e0[1]);c.lineTo(p[0],p[1]);}c.stroke();c.setLineDash([]);
-  if(q.sit){c.fillStyle='rgba(224,80,42,.55)';const s=Math.max(1.6,sc*0.32);for(const [x,z,v] of TV.field.pts)if(v){const p=mp(x,z);c.fillRect(p[0]-s/2,p[1]-s/2,s,s);}
-    c.strokeStyle='#E0502A';c.lineWidth=2;for(const cr of TV.seen){const p=mp(cr.x,cr.z);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(e0[0],e0[1]);c.stroke();}}
+  if(q.sit){c.fillStyle='rgba(224,80,42,.45)';const s=Math.max(1.6,sc*0.3);for(const [x,z,v] of TV.field.pts)if(v){const p=mp(x,z);c.fillRect(p[0]-s/2,p[1]-s/2,s,s);}}
   else{c.strokeStyle='#E0502A';c.lineWidth=1.6;for(const p of TV.sees){const a=mp(p.x,p.z);c.beginPath();c.moveTo(e0[0],e0[1]);c.lineTo(a[0],a[1]);c.stroke();}}
   if(TV.pair){const pp=TV.pair,a=mp(pp.q.x,pp.q.z);c.lineWidth=2.4;if(pp.blocked){c.strokeStyle='#3A3E44';c.setLineDash([6,5]);}else c.strokeStyle='#E0502A';c.beginPath();c.moveTo(e0[0],e0[1]);c.lineTo(a[0],a[1]);c.stroke();c.setLineDash([]);}
-  // people: crowd, seated, personas
-  for(let i=0;i<SC.crowd.length;i++){const cr=SC.crowd[i],p=mp(cr.x,cr.z);const red=q.sit&&TV.seen.has(cr);c.fillStyle=red?'#E0502A':'#5E646B';c.beginPath();c.arc(p[0],p[1],red?5:3.6,0,7);c.fill();
-    c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(p[0]+cr.dx*11,p[1]+cr.dz*11);c.stroke();}
-  for(const p of SC.people){if(p.persona)continue;const a=mp(p.x,p.z);c.fillStyle=TV.sees.has(p)&&!q.sit?'#E0502A':'#8FA0CF';c.beginPath();c.arc(a[0],a[1],3.6,0,7);c.fill();}
+  const prof=q.sit?profOf(SC,q):null;
+  for(const p of pedsAt(SC,liveT(performance.now()))){const a=mp(p.x,p.z);if(a[0]<-10||a[0]>w+10||a[1]<-10||a[1]>h+10)continue;const red=prof&&prof[p.a.r][p.a.o].vis[p.i];
+    if(red){c.strokeStyle='#E0502A';c.lineWidth=1.6;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(e0[0],e0[1]);c.stroke();}
+    c.fillStyle=red?'#E0502A':'#5E646B';c.beginPath();c.arc(a[0],a[1],red?5:3.6,0,7);c.fill();c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[0]+p.dx*10,a[1]+p.dz*10);c.stroke();}
+  for(const p of SC.people){if(p.persona)continue;const a=mp(p.x,p.z);c.fillStyle=TV.sees.has(p)&&!q.sit?'#E0502A':'#8FA0CF';c.beginPath();c.arc(a[0],a[1],3.4,0,7);c.fill();}
   const col=getComputedStyle(document.body).getPropertyValue(CUR==='a'?'--A':CUR==='b'?'--B':'--C').trim()||'#333';
   for(const o of SC.personas){if(o===q)continue;const a=mp(o.x,o.z);c.fillStyle='#fff';c.strokeStyle=col;c.lineWidth=2.2;c.beginPath();c.arc(a[0],a[1],7,0,7);c.fill();c.stroke();
     c.fillStyle=col;c.font='600 10px '+getComputedStyle(document.body).fontFamily;c.textAlign='center';c.textBaseline='middle';c.fillText(String(numIn(o.P.id)),a[0],a[1]+0.5);}
   c.fillStyle=col;c.beginPath();c.arc(e0[0],e0[1],8,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2.5;c.stroke();
   c.beginPath();c.moveTo(e0[0]+Math.sin(cam.yaw)*8,e0[1]-Math.cos(cam.yaw)*8);c.lineTo(e0[0]+Math.sin(cam.yaw)*22,e0[1]-Math.cos(cam.yaw)*22);c.strokeStyle=col;c.lineWidth=3;c.stroke();
-  const L=[['rgba(255,255,255,.9)','이 자리에서 트인 범위 (눈높이)'],['rgba(60,64,70,.45)','기둥·벽·핀에 막힌 방향']];
-  if(q.sit)L.push(['#E0502A','붉은 점: 이 사람이 보이는 자리'],['#E0502A','붉은 선: 이 사람을 볼 수 있는 행인']);else L.push(['#E0502A','붉은 선: 눈에 들어오는 앉은 사람']);
+  const L=[['rgba(255,255,255,.9)','트인 범위'],['rgba(60,64,70,.45)','막힌 방향']];
+  if(q.sit)L.push(['#E0502A','이 사람이 보이는 자리 · 지금 보고 있는 사람']);else L.push(['#E0502A','눈에 들어온 앉은 사람']);
   if(TV.pair&&TV.pair.blocked)L.push(['#3A3E44',`점선: ${pn(TV.pair.q.P,'short')}까지 막힌 시선`]);
-  tlegend.innerHTML=L.map(([cl,t])=>`<span><i style="background:${cl};border:1px solid #B9BDC1"></i>${t}</span>`).join('');
-  const i=ORDER.indexOf(TID);tpos.textContent=`${i+1} / ${ORDER.length}`;document.getElementById('t-next').title='다음: '+pn(PBY[ORDER[(i+1)%ORDER.length]]);document.getElementById('t-prev').title='이전: '+pn(PBY[ORDER[(i-1+ORDER.length)%ORDER.length]]);}
+  const key=L.map(x=>x[1]).join('|');if(tlegend.dataset.k!==key){tlegend.dataset.k=key;tlegend.innerHTML=L.map(([cl,t])=>`<span><i style="background:${cl};border:1px solid #B9BDC1"></i>${t}</span>`).join('');}
+  const i=ORDER.indexOf(TID);tpos.textContent=`${i+1} / ${ORDER.length}`;}
 
 buildOverview();
 const h0=location.hash.slice(1),hk=h0.charAt(0);
