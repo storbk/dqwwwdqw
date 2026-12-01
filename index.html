@@ -1299,6 +1299,7 @@ addEventListener('keydown',e=>{if(e.target.closest('input'))return;
   // 발표용: 1·2·3 광장으로, 0 전체로 (어느 화면에서나)
   const pk={Digit1:'a',Digit2:'b',Digit3:'c',Numpad1:'a',Numpad2:'b',Numpad3:'c'}[e.code];
   if((pk||e.code==='Digit0'||e.code==='Numpad0')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(anim)return;if(pk)toPlaza(pk);else if(MODE!=='over')toOverview();return;}
+  if(EMBED&&MODE==='plaza'&&!PHOTO&&(e.code==='ArrowLeft'||e.code==='PageUp'||e.code==='Backspace')){e.preventDefault();deckSay('prev');return;}
   if((MODE==='plaza'||MODE==='over')&&(e.code==='ArrowRight'||e.code==='PageDown')){e.preventDefault();if(PHOTO)hidePhoto();else if(!anim)nextStep();return;}
   if(MODE==='view'){const c=e.code;if(c!=='KeyP')setAuto(false);
     if(c==='ArrowRight'||c==='PageDown'||c==='Space'||c==='Enter'){e.preventDefault();nextStep();return;}
@@ -1344,6 +1345,7 @@ function resize(){const dpr=Math.min(2,devicePixelRatio||1);const w=Math.round(c
 function panelShift(){if(innerWidth<=760||MODE==='walk')return 0;if(MODE==='view'){const r=panel.getBoundingClientRect(),t=thud.getBoundingClientRect();return ((r.right+12)-(innerWidth-t.left+12))/cv.clientWidth;}const r=panel.getBoundingClientRect();return (r.right+12)/cv.clientWidth;}
 function drawBuf(b,sat,g,two=0){if(!b||!b.n)return;gl.uniform1f(U.two,two);gl.uniform1f(U.sat,sat);gl.uniform1f(U.grow,g);bind(b);gl.drawArrays(gl.TRIANGLES,0,b.n);}
 function frame(now){
+  if(PAUSED){last=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(0.05,(now-last)/1000);last=now;if(anim)anim(now);
   resize();gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);gl.uniform1f(U.pat,STYLE==='real'?1:0);gl.uniform3f(U.off,0,0,0);gl.uniform2f(U.rot,1,0);gl.uniform4f(U.tint,0,0,0,0);gl.uniform3fv(U.fog,SKY);gl.uniform1f(U.grow,1);
@@ -1437,8 +1439,17 @@ function stepPersona(d){const i=ORDER.indexOf(TID);toPersona(ORDER[(i+d+ORDER.le
 function nextStep(){if(MODE!=='view'){const f=(MODE==='plaza'&&ORDER.find(id=>PBY[id].p===CUR))||ORDER[0];toPersona(f);showPhoto(IMG[f]);return;}
   if(PHOTO){hidePhoto();return;}
   if(!SPLIT){enterSplit();return;}
-  const was=IMG[TID];stepPersona(1);if(IMG[TID]!==was)showPhoto(IMG[TID]);}
-function prevStep(){if(MODE!=='view')return;if(PHOTO){hidePhoto();return;}if(SPLIT)exitSplit();else stepPersona(-1);}
+  const was=IMG[TID];if(EMBED&&!samePlaza(1)){deckSay('next');return;}stepPersona(1);if(IMG[TID]!==was)showPhoto(IMG[TID]);}
+function prevStep(){if(MODE!=='view')return;if(PHOTO){hidePhoto();return;}if(SPLIT)exitSplit();else if(EMBED&&!samePlaza(-1))toPlaza();else stepPersona(-1);}
+/* 발표 자료(HTML) 안에 넣었을 때: 그 광장 사람들만 돌고, 끝나면 발표 자료의 다음·이전 장으로 */
+let EMBED=false,PAUSED=false; // EMBED: only once the deck around us has spoken (not just any iframe, e.g. the artifact viewer)
+function samePlaza(d){const n=ORDER[ORDER.indexOf(TID)+d];return !!n&&PBY[n].p===CUR;}
+function deckSay(m){try{window.parent.postMessage({deck:m},'*');}catch(e){}}
+if(window.parent!==window)addEventListener('message',e=>{if(e.source!==window.parent)return;const d=e.data||{};
+  if(['pause','plaza','key'].includes(d.cmd))EMBED=true;
+  if(d.cmd==='pause'){PAUSED=true;if(AUTO)setAuto(false);}
+  else if(d.cmd==='plaza'&&['a','b','c'].includes(d.k)){PAUSED=false;if(VAR!=='design')setVarFlag('design');anim=null;toPlaza(d.k);}
+  else if(d.cmd==='key'&&!PAUSED)document.body.dispatchEvent(new KeyboardEvent('keydown',{code:d.code,key:d.key,bubbles:true,cancelable:true}));});
 function setAuto(on){AUTO=on;autoT=performance.now();document.querySelectorAll('[data-auto]').forEach(b=>{b.setAttribute('aria-pressed',on);b.textContent=on?'❚❚ 멈춤':'▶ 자동';});}
 setInterval(()=>{if(AUTO&&MODE==='view'&&!anim&&performance.now()-autoT>(PHOTO?4500:SPLIT?7000:5000)){autoT=performance.now();nextStep();}},250);
 let TB=null;
