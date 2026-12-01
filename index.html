@@ -1296,6 +1296,10 @@ function drawMini(){const B=SC.bounds,w=mini.width,h=mini.height;const sc=Math.m
 /* ================= input ================= */
 const keys={};
 addEventListener('keydown',e=>{if(e.target.closest('input'))return;
+  // 발표용: 1·2·3 광장으로, 0 전체로 (어느 화면에서나)
+  const pk={Digit1:'a',Digit2:'b',Digit3:'c',Numpad1:'a',Numpad2:'b',Numpad3:'c'}[e.code];
+  if((pk||e.code==='Digit0'||e.code==='Numpad0')&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();if(anim)return;if(pk)toPlaza(pk);else if(MODE!=='over')toOverview();return;}
+  if((MODE==='plaza'||MODE==='over')&&(e.code==='ArrowRight'||e.code==='PageDown')){e.preventDefault();if(PHOTO)hidePhoto();else if(!anim)nextStep();return;}
   if(MODE==='view'){const c=e.code;if(c!=='KeyP')setAuto(false);
     if(c==='ArrowRight'||c==='PageDown'||c==='Space'||c==='Enter'){e.preventDefault();nextStep();return;}
     if(c==='ArrowLeft'||c==='PageUp'||c==='Backspace'){e.preventDefault();prevStep();return;}
@@ -1430,7 +1434,7 @@ function flyTo(id){const from=eyePos(),fy=cam.yaw,fp=cam.pitch;TID=id;const q=cu
     if(k>=1){anim=null;placeCam(q);drawTourMini();}};}
 function stepPersona(d){const i=ORDER.indexOf(TID);toPersona(ORDER[(i+d+ORDER.length)%ORDER.length]);}
 /* presentation sequence: 설계 후 → 지금과 나란히 → next person */
-function nextStep(){if(MODE!=='view'){toPersona(ORDER[0]);showPhoto(IMG[ORDER[0]]);return;}
+function nextStep(){if(MODE!=='view'){const f=(MODE==='plaza'&&ORDER.find(id=>PBY[id].p===CUR))||ORDER[0];toPersona(f);showPhoto(IMG[f]);return;}
   if(PHOTO){hidePhoto();return;}
   if(!SPLIT){enterSplit();return;}
   const was=IMG[TID];stepPersona(1);if(IMG[TID]!==was)showPhoto(IMG[TID]);}
@@ -1608,10 +1612,14 @@ const IMG={a3:'a-arcade',a1:'a-arcade',a2:'a-arcade',b1:'b-atrium',b2:'b-atrium'
 const IMGCAP={'a-aerial':'A · 옛 서울역 앞 광장 전경','a-arcade':'A · 정류장 쪽 열주 안','b-atrium':'B · 원형 아트리움','b-cloister':'B · 회랑 정원과 벽감','c-tiers':'C · 곡선 단과 포셰, 붉은 벽돌 원','c-sbux3':'C · 스타벅스 앞 계단식 쉼터','c-sbux1':'C · 스타벅스 앞 (낮)','c-sbux2':'C · 스타벅스 앞 나무와 원형 벤치'};
 const PIMG={a:['a-aerial','a-arcade'],b:['b-atrium','b-cloister'],c:['c-tiers','c-sbux3','c-sbux1','c-sbux2']};
 const photo=document.getElementById('photo'),photoImg=photo.querySelector('img'),photoCap=photo.querySelector('.pcap');let PHOTO=null;
-function showPhoto(n){if(!n)return;PHOTO=n;photoImg.src='img/'+n+'.jpg';photoImg.alt='최종 설계 이미지: '+(IMGCAP[n]||'');photoCap.innerHTML=`<b>설계 후 서울역광장</b> · ${IMGCAP[n]||''}<small>최종 이미지 · <b>I</b> 또는 <b>→</b> 모형으로</small>`;photo.hidden=false;}
+/* images: img/<name>.jpg online; the offline single file carries them in IMGDATA (turned into blob URLs once) */
+const IMGURL={};
+function imgSrc(n){if(IMGURL[n])return IMGURL[n];const d=window.IMGDATA&&window.IMGDATA[n];if(!d)return 'img/'+n+'.jpg';
+  try{const s=atob(d.slice(d.indexOf(',')+1)),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return IMGURL[n]=URL.createObjectURL(new Blob([u],{type:'image/jpeg'}));}catch(e){return IMGURL[n]=d;}}
+function showPhoto(n){if(!n)return;PHOTO=n;photoImg.src=imgSrc(n);photoImg.alt='최종 설계 이미지: '+(IMGCAP[n]||'');photoCap.innerHTML=`<b>설계 후 서울역광장</b> · ${IMGCAP[n]||''}<small>최종 이미지 · <b>I</b> 또는 <b>→</b> 모형으로</small>`;photo.hidden=false;}
 function hidePhoto(){PHOTO=null;photo.hidden=true;}
 photo.querySelector('.pclose').onclick=hidePhoto;photo.onclick=e=>{if(e.target===photo||e.target===photoImg)hidePhoto();};
-function shotHTML(n,big){return `<button class="shot${big?' big':''}" data-img="${n}"><img src="img/${n}.jpg" alt="최종 설계 이미지: ${IMGCAP[n]||''}" loading="lazy"><span>${big?'설계 이미지 · 크게 보기 (I)':IMGCAP[n]||''}</span></button>`;}
+function shotHTML(n,big){return `<button class="shot${big?' big':''}" data-img="${n}"><img src="${imgSrc(n)}" alt="최종 설계 이미지: ${IMGCAP[n]||''}" loading="lazy"><span>${big?'설계 이미지 · 크게 보기 (I)':IMGCAP[n]||''}</span></button>`;}
 function plazaGallery(k){const L=PIMG[k]||[];return L.length?`<div class="sec"><h3>최종 설계 이미지</h3></div><div class="gal">${L.map(n=>shotHTML(n)).join('')}</div>`:'';}
 function wireShots(){panel.querySelectorAll('.shot').forEach(b=>b.onclick=()=>showPhoto(b.dataset.img));}
 
