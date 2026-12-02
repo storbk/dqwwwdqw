@@ -467,7 +467,10 @@ function sceneB(){
       quad(S,[i0[0],y0,i0[1]],[i1[0],y0,i1[1]],[o1[0],y0,o1[1]],[o0[0],y0,o0[1]],[0,-1,0],C.conc);
       const am=(a0+a1)/2;quad(S,[i0[0],y0,i0[1]],[i0[0],y1,i0[1]],[i1[0],y1,i1[1]],[i1[0],y0,i1[1]],[-Math.cos(am),0,-Math.sin(am)],C.conc);}
     box(S,x0,y0,z0-0.01,x1,y1,z0,C.conc,{solid:false,occ:false});box(S,x0,y0,z1,x1,y1,z1+0.01,C.conc,{solid:false,occ:false});
-    cyl(S,cx,cz,y1,y1+1.05,R+0.05,R+0.05,40,C.rail);
+    {const N=48;for(let i=0;i<N;i++){const a0=i/N*Math.PI*2,a1=(i+1)/N*Math.PI*2,r=R+0.08;const p0=[cx+r*Math.cos(a0),cz+r*Math.sin(a0)],p1=[cx+r*Math.cos(a1),cz+r*Math.sin(a1)];
+      const n=[Math.cos((a0+a1)/2),0,Math.sin((a0+a1)/2)];for(const [h0,h1] of [[y1+1.0,y1+1.06],[y1+0.5,y1+0.53]]){quad(S,[p0[0],h0,p0[1]],[p0[0],h1,p0[1]],[p1[0],h1,p1[1]],[p1[0],h0,p1[1]],n,C.rail);quad(S,[p1[0],h0,p1[1]],[p1[0],h1,p1[1]],[p0[0],h1,p0[1]],[p0[0],h0,p0[1]],n.map(v=>-v),C.rail);}
+      if(i%3===0)box(S,p0[0]-0.03,y1,p0[1]-0.03,p0[0]+0.03,y1+1.06,p0[1]+0.03,C.rail,{solid:false,occ:false});}}
+    for(const zz of [z0+0.06,z1-0.06]){box(S,x0+0.6,y1+1.0,zz-0.03,x1-0.6,y1+1.06,zz+0.03,C.rail,{solid:false,occ:false});for(let x=x0+0.6;x<=x1-0.5;x+=1.6)box(S,x-0.03,y1,zz-0.03,x+0.03,y1+1.06,zz+0.03,C.rail,{solid:false,occ:false});}
   }
   // atrium: ring of round arches around the planter
   if(!NOW){const cx=0,cz=10,RR=5.2,n=8;const pts=[];for(let i=0;i<n;i++){const a=i/n*Math.PI*2+Math.PI/n;pts.push([cx+RR*Math.cos(a),cz+RR*Math.sin(a)]);}
@@ -795,14 +798,14 @@ vec3 mat(vec3 col){float f=1.0-smoothstep(9.0,36.0,vd);if(f<=0.0||pat<0.5||vt>0.
  if(L>0.72&&sp<0.12){vec2 cell=up?uv/0.6:uv/vec2(1.5,0.75);vec2 fp=fract(cell);float j=(fp.x<0.014||fp.y<0.014)?1.0:0.0;float tone=(h2(floor(cell))-0.5)*(up?0.07:0.045);
   vec3 c2=col*(1.0+tone)*(1.0-0.08*j);return mix(col,c2,f);}
  return col;}
-uniform vec3 fog;uniform vec2 fogR;uniform float alpha;uniform float unlit;uniform float sat;uniform sampler2D smap;uniform float useS;
+uniform vec3 fog;uniform vec2 fogR;uniform float alpha;uniform float warm;uniform float unlit;uniform float sat;uniform sampler2D smap;uniform float useS;
 float unpack(vec4 c){return dot(c,vec4(1.0,1.0/255.0,1.0/65025.0,1.0/16581375.0));}
 void main(){float sh=1.0;if(useS>0.5){vec3 s=vl.xyz/vl.w*0.5+0.5;if(s.x>0.0&&s.x<1.0&&s.y>0.0&&s.y<1.0&&s.z<1.0){float acc=0.0;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float d=unpack(texture2D(smap,s.xy+vec2(float(i),float(j))/2048.0));acc+=(s.z-0.0012>d)?1.0:0.0;}sh=1.0-0.4*acc/9.0;}}
- vec3 col=mix(mat(vc)*sh,fog,smoothstep(fogR.x,fogR.y,vd));float g=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(g*0.86+0.12),col,sat);gl_FragColor=vec4(mix(col,vec3(0.0),unlit),alpha);}`;
+ vec3 bc=mat(vc)*sh;if(warm>0.5)bc*=mix(vec3(0.95,0.975,1.03),vec3(1.035,1.0,0.95),smoothstep(0.62,1.0,sh));vec3 col=mix(bc,fog,smoothstep(fogR.x,fogR.y,vd));float g=dot(col,vec3(0.299,0.587,0.114));col=mix(vec3(g*0.86+0.12),col,sat);gl_FragColor=vec4(mix(col,vec3(0.0),unlit),alpha);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o;}
 const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);gl.useProgram(pr);
 const AT={p:gl.getAttribLocation(pr,'p'),n:gl.getAttribLocation(pr,'n'),c:gl.getAttribLocation(pr,'c')};
-const U={};for(const k of ['vp','off','rot','sun','eye','tint','fog','fogR','alpha','unlit','sat','grow','two','lvp','smap','useS','pat'])U[k]=gl.getUniformLocation(pr,k);
+const U={};for(const k of ['vp','off','rot','sun','eye','tint','fog','fogR','alpha','unlit','sat','grow','two','lvp','smap','useS','pat','warm'])U[k]=gl.getUniformLocation(pr,k);
 const DVS=`attribute vec3 p;uniform mat4 lvp;uniform vec3 off;uniform float grow;void main(){gl_Position=lvp*vec4(p.x+off.x,p.y*grow+off.y,p.z+off.z,1.0);}`;
 const DFS=`precision highp float;void main(){vec4 b=fract(gl_FragCoord.z*vec4(1.0,255.0,65025.0,16581375.0));b-=b.yzww*vec4(1.0/255.0,1.0/255.0,1.0/255.0,0.0);gl_FragColor=b;}`;
 const dpr_=gl.createProgram();gl.attachShader(dpr_,sh(gl.VERTEX_SHADER,DVS));gl.attachShader(dpr_,sh(gl.FRAGMENT_SHADER,DFS));gl.linkProgram(dpr_);
@@ -828,19 +831,27 @@ function renderShadow(center,half,list,sd,T){T=T||TA;
 function mkbuf(arr,old){const b=old?old.b:gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr.length?arr:[0,0,0,0,1,0,0,0,0]),gl.STATIC_DRAW);return {b,n:arr.length/9};}
 function bind(o){gl.bindBuffer(gl.ARRAY_BUFFER,o.b);for(const [k,i] of [['p',0],['n',3],['c',6]]){gl.enableVertexAttribArray(AT[k]);gl.vertexAttribPointer(AT[k],3,gl.FLOAT,false,36,i*4);}}
 gl.enable(gl.DEPTH_TEST);
-const SKY=hex('#F4F4F2');let sunDir0=null;
+const SKY=hex('#F4F4F2'),HOR=hex('#EEE7DB'),ZEN=hex('#A9C2D8');
+/* eye-level sky: pale warm haze at the horizon to pale blue overhead, following the camera pitch */
+function drawSky(x,y,w,h,pitch,fov){const t=1/Math.tan(fov/2),hy=y+(1-Math.tan(pitch)*t)/2*h,N=72,bh=Math.ceil(h/N);const was=gl.isEnabled(gl.SCISSOR_TEST);gl.enable(gl.SCISSOR_TEST);
+  for(let i=0;i<N;i++){const y0=y+i*bh,u=Math.max(0,(y0+bh/2-hy)/h),k=u<=0?0:Math.pow(Math.min(1,u/0.85),0.8);const c=HOR.map((v,j)=>v+(ZEN[j]-v)*k);
+    gl.scissor(x,y0,w,bh);gl.clearColor(c[0],c[1],c[2],1);gl.clear(gl.COLOR_BUFFER_BIT);}
+  gl.scissor(x,y,w,h);if(!was)gl.disable(gl.SCISSOR_TEST);}let sunDir0=null;
 const PV=[],WV=[];{const sv=solids,ov=occl;solids=null;occl=null;
   /* low-poly people: skin, clothes and trousers in vertex colour; the per-person tint is mixed on top */
   const SK=hex('#D8BFA6'),TOPc=hex('#C9CDD2'),LEG=hex('#4A4F57'),HAIR=hex('#3B332E'),SHOE=hex('#2A2A2A');
-  const head=(arr,y)=>{cyl(arr,0,0,y-0.13,y-0.04,0.06,0.1,8,SK);cyl(arr,0,0,y-0.04,y+0.05,0.105,0.1,8,SK);cyl(arr,0,0,y+0.05,y+0.13,0.1,0.02,8,HAIR);cyl(arr,0,0,y-0.2,y-0.12,0.05,0.05,6,SK);};
+  const head=(arr,y)=>{/* rounder head: stacked rings approximating an egg shape, hair over the top and back */
+    const R=0.092,RV=0.118,L=[-80,-55,-30,-5,20,45,70,90].map(d=>d*Math.PI/180);
+    for(let i=0;i<L.length-1;i++){const a0=L[i],a1=L[i+1];cyl(arr,0,0.01,y+RV*Math.sin(a0),y+RV*Math.sin(a1),R*Math.cos(a0)+0.004,R*Math.cos(a1)+0.004,12,a0>=0.3?HAIR:SK);}
+    cyl(arr,0,0,y-0.2,y-0.1,0.045,0.05,10,SK);};
   // seated: thighs forward (+z), shins down, torso, arms resting
-  cyl(PV,0,0.02,0.44,1.0,0.17,0.2,10,TOPc);box(PV,-0.19,0.42,-0.14,0.19,0.6,0.14,LEG);
+  cyl(PV,0,0.02,0.44,0.98,0.165,0.19,14,TOPc);cyl(PV,0,0.02,0.98,1.03,0.19,0.08,14,TOPc);box(PV,-0.19,0.42,-0.14,0.19,0.6,0.14,LEG);
   for(const sx of [-1,1]){box(PV,sx*0.1-0.075,0.4,-0.05,sx*0.1+0.075,0.55,0.5,LEG);box(PV,sx*0.1-0.065,0.04,0.42,sx*0.1+0.065,0.48,0.55,LEG);box(PV,sx*0.1-0.06,0,0.4,sx*0.1+0.06,0.06,0.66,SHOE);
     box(PV,sx*0.23-0.05,0.62,-0.04,sx*0.23+0.05,0.98,0.08,TOPc);box(PV,sx*0.2-0.05,0.58,0.05,sx*0.2+0.05,0.66,0.34,TOPc);}
   head(PV,1.17);
   // standing: legs, hips, torso, arms
-  for(const sx of [-1,1]){cyl(WV,sx*0.095,0,0.04,0.86,0.065,0.08,7,LEG);box(WV,sx*0.095-0.06,0,-0.05,sx*0.095+0.06,0.06,0.16,SHOE);cyl(WV,sx*0.235,0,0.78,1.4,0.045,0.06,6,TOPc);}
-  box(WV,-0.17,0.82,-0.11,0.17,0.98,0.11,LEG);cyl(WV,0,0,0.96,1.42,0.16,0.2,10,TOPc);cyl(WV,0,0,1.42,1.47,0.2,0.08,10,TOPc);head(WV,1.61);
+  for(const sx of [-1,1]){cyl(WV,sx*0.095,0,0.04,0.86,0.058,0.082,10,LEG);box(WV,sx*0.095-0.055,0,-0.05,sx*0.095+0.055,0.06,0.15,SHOE);cyl(WV,sx*0.225,0,0.8,1.4,0.04,0.058,8,TOPc);cyl(WV,sx*0.225,0,0.74,0.8,0.035,0.04,8,SK);}
+  cyl(WV,0,0,0.82,0.98,0.16,0.165,14,LEG);cyl(WV,0,0,0.96,1.4,0.155,0.195,14,TOPc);cyl(WV,0,0,1.4,1.47,0.195,0.075,14,TOPc);head(WV,1.61);
   solids=sv;occl=ov;}
 const bPerson=mkbuf(PV),bWalker=mkbuf(WV);
 
@@ -1348,7 +1359,7 @@ function frame(now){
   if(PAUSED){last=now;requestAnimationFrame(frame);return;}
   const dt=Math.min(0.05,(now-last)/1000);last=now;if(anim)anim(now);
   resize();gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);gl.uniform1f(U.pat,STYLE==='real'?1:0);gl.uniform3f(U.off,0,0,0);gl.uniform2f(U.rot,1,0);gl.uniform4f(U.tint,0,0,0,0);gl.uniform3fv(U.fog,SKY);gl.uniform1f(U.grow,1);
+  gl.uniform1f(U.alpha,1);gl.uniform1f(U.unlit,0);gl.uniform1f(U.pat,STYLE==='real'?1:0);gl.uniform3f(U.off,0,0,0);gl.uniform2f(U.rot,1,0);gl.uniform4f(U.tint,0,0,0,0);gl.uniform3fv(U.fog,SKY);gl.uniform1f(U.grow,1);gl.uniform1f(U.warm,0);
   const asp=cv.width/cv.height;let vp,eye;
   if(MODE==='over'||MODE==='plaza'){const o=MODE==='over'?ov:pz,dir=[Math.cos(o.el)*Math.sin(o.az),Math.sin(o.el),Math.cos(o.el)*Math.cos(o.az)];
     const c=[o.cx,MODE==='over'?0:o.y,o.cz];eye=[c[0]+dir[0]*400,c[1]+dir[1]*400,c[2]+dir[2]*400];
@@ -1359,6 +1370,7 @@ function frame(now){
       [cam.x,cam.z]=collide(nx,nz);presetBox.querySelectorAll('.btn').forEach(b=>b.setAttribute('aria-pressed','false'));}
     const gt=groundAt(cam.x,cam.z);walkG+=(gt-walkG)*Math.min(1,dt*12);if(Math.abs(gt-walkG)>2)walkG=gt;}
     eye=eyePos();const d=dirOf();const PP=persp(1.15,asp,0.1,600);if(MODE==='view')PP[8]=-panelShift();vp=mul(PP,lookAt(eye,[eye[0]+d[0],eye[1]+d[1],eye[2]+d[2]],[0,1,0]));gl.uniform2f(U.fogR,70,230);
+    if(STYLE==='real'&&!(MODE==='view'&&SPLIT&&SC2)){drawSky(0,0,cv.width,cv.height,cam.pitch,1.15);gl.uniform3fv(U.fog,HOR);gl.uniform1f(U.warm,1);}
     if(MODE==='walk'){acc+=dt;}if(MODE==='walk'&&acc>0.08){acc=0;const n=computeSight();if(n!==lastN){lastN=n;const tot=SC.people.length;visEl.innerHTML=`${n} <small>/ ${tot}</small>`;barfill.style.width=(tot?n/tot*100:0)+'%';
       verdictEl.textContent=n===0?'모두 가려짐':n<=3?'거의 드러나지 않음':n<=8?'일부 드러남':'많이 드러남';verdictEl.style.color=n<=3?'#1E7A5B':n<=8?'#B07A0C':'#E0502A';}drawMini();}
   }
@@ -1578,7 +1590,7 @@ function drawSplit(now){const W=cv.width,H=cv.height,stack=H>W,useS=STYLE==='rea
   gl.enable(gl.SCISSOR_TEST);
   [[left,0],[right,1]].forEach(([sc,i])=>{const tv=sc===SC?TV:TV2,q=tv.q;
     const vx=stack?0:Math.floor(W/2)*i,vy=stack?(i?0:Math.floor(H/2)):0,vw=stack?W:Math.floor(W/2),vh=stack?Math.floor(H/2):H;
-    gl.viewport(vx,vy,vw,vh);gl.scissor(vx,vy,vw,vh);
+    gl.viewport(vx,vy,vw,vh);gl.scissor(vx,vy,vw,vh);if(useS){drawSky(vx,vy,vw,vh,Math.max(-1.2,Math.min(1.2,q.pitch+dp)),stack?0.95:1.05);gl.uniform3fv(U.fog,HOR);gl.uniform1f(U.warm,1);}
     const eye=[q.x,q.y+(q.sit?1.2:1.6),q.z],yw=q.yaw+dyaw,pt=Math.max(-1.2,Math.min(1.2,q.pitch+dp)),d=[Math.cos(pt)*Math.sin(yw),Math.sin(pt),-Math.cos(pt)*Math.cos(yw)];
     const vp=mul(persp(stack?0.95:1.05,vw/vh,0.1,600),lookAt(eye,[eye[0]+d[0],eye[1]+d[1],eye[2]+d[2]],[0,1,0]));
     const T=sc===SC?TA:TB;gl.uniform1f(U.useS,useS?1:0);if(T.lvp){gl.uniformMatrix4fv(U.lvp,false,new Float32Array(T.lvp));gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,T.tex);}
@@ -1619,9 +1631,9 @@ function drawTourMini(){if(!TV||!TV.rays||SPLIT)return;const q=TV.q,w=tmini.widt
   const i=ORDER.indexOf(TID);tpos.textContent=`${i+1} / ${ORDER.length}`;}
 
 /* final design images: each person and plaza is paired with the image of that place */
-const IMG={a3:'a-arcade',a1:'a-arcade',a2:'a-arcade',b1:'b-atrium',b2:'b-atrium',b3:'b-cloister',c2:'c-tiers',c3:'c-tiers',c1:'c-tiers',c4:'c-sbux3'};
-const IMGCAP={'a-aerial':'A · 옛 서울역 앞 광장 전경','a-arcade':'A · 정류장 쪽 열주 안','b-atrium':'B · 원형 아트리움','b-cloister':'B · 회랑 정원과 벽감','c-tiers':'C · 곡선 단과 포셰, 붉은 벽돌 원','c-sbux3':'C · 스타벅스 앞 계단식 쉼터','c-sbux1':'C · 스타벅스 앞 (낮)','c-sbux2':'C · 스타벅스 앞 나무와 원형 벤치'};
-const PIMG={a:['a-aerial','a-arcade'],b:['b-atrium','b-cloister'],c:['c-tiers','c-sbux3','c-sbux1','c-sbux2']};
+const IMG={a3:'a-arcade',a1:'a-arcade',a2:'a-seat',b1:'b-atrium',b2:'b-atrium',b3:'b-cloister',c2:'c-tiers',c3:'c-oblique',c1:'c-poche',c4:'c-sbux'};
+const IMGCAP={'a-aerial':'A · 옛 서울역 앞 광장 전경','a-arcade':'A · 정류장 쪽 열주 아래','a-seat':'A · 열주 안에서 바라본 광장','b-aerial':'B · 통로에서 회랑 정원까지','b-atrium':'B · 원형 아트리움','b-cloister':'B · 회랑 정원과 벽감','c-tiers':'C · 곡선 단과 붉은 벽돌 원','c-poche':'C · 단 안의 포셰','c-oblique':'C · 지나가는 눈에 가려지는 포셰','c-sbux':'C · 스타벅스 앞 계단식 쉼터','c-tree':'C · 나무 아래 원형 벤치'};
+const PIMG={a:['a-aerial','a-arcade','a-seat'],b:['b-aerial','b-atrium','b-cloister'],c:['c-tiers','c-poche','c-oblique','c-sbux','c-tree']};
 const photo=document.getElementById('photo'),photoImg=photo.querySelector('img'),photoCap=photo.querySelector('.pcap');let PHOTO=null;
 /* images: img/<name>.jpg online; the offline single file carries them in IMGDATA (turned into blob URLs once) */
 const IMGURL={};
