@@ -1205,8 +1205,6 @@ function renderPanel(){
     panel.innerHTML=`<div class="eb">공간프로그램분석 · 서울역</div><h1>오래 머물러도 드러나지 않는 광장</h1>
       <p>옛 서울역 앞(A)을 중심으로, 사람의 흐름이 가장 많은 두 곳(B · C)을 광장으로 만들어 세 광장을 잇는다. 색이 있는 곳이 우리가 고른 세 광장이에요. 눌러서 들어가 보세요.</p>
       <div class="plist">${['a','b','c'].map(k=>`<button class="pbtn" data-p="${k}" style="--k:${K[k]}"><b>${D[k].L}</b><span>${D[k].name}<small>${D[k].role}</small></span><i>${VAR==='design'?'설계 후':'기존'}</i></button>`).join('')}</div>
-      <div class="sec"><h3>역사와의 거리</h3><p>같은 열주가 옛 서울역에서 멀어질수록 가벼워져요.</p></div>
-      <div class="dist">${['a','b','c'].map(k=>`<div style="--k:${K[k]}"><b>${D[k].L}</b>${D[k].dist.split(' · ')[1]}<small>${D[k].dist.split(' · ')[0]}</small></div>`).join('')}</div>
       <button class="go2" id="tourgo" style="--k:var(--ink)"><span>사람의 눈으로 보기<small>열 사람의 자리에서, 기존과 설계 후를 같은 자리로 비교해요</small></span><span aria-hidden="true">→</span></button>
       <label class="check"><input type="checkbox" id="links" ${showLinks?'checked':''}> 광장 사이 연결 보기</label>
       <p class="note"><a href="gaze/">두 시간, 몇 번 눈에 띄었나 →</a><br><a href="compare/">서울역, 지금과 설계 →</a></p>
